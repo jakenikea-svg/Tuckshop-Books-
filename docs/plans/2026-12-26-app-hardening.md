@@ -115,10 +115,16 @@ green Kotlin test run. What was actually executed:
 | Independent Python mirror of the new lockout + tender/change arithmetic vs the numbers asserted in the Kotlin tests | local script | all expectations match — **this caught a real defect**: `changeDueMinor` was negative for credit sales, fixed with `coerceAtLeast(0)` in the repository |
 | Workflow YAML structure | local script | name/on/jobs/steps present, no tabs |
 
-The unit tests written here (`PinAttemptPolicyTest`, `AppPreferencesTest`,
-`DatabaseSchemaTest`, plus six additions to `TuckshopRepositoryTest`) run in CI
-via `.github/workflows/android-tests.yml`. **First CI run is the real gate**; it
-has not happened yet.
+**Outcome:** the first CI run was **red**, and it found what static checking
+could not: one of the new tests was expression-bodied and returned
+`assertThrows()`'s value instead of `Unit`, so JUnit 4 rejected the whole
+`TuckshopRepositoryTest` class (`InvalidTestClassError`) and its 12 tests never
+ran. Fixed, and the suite is now green — 34 tests across five suites
+(https://github.com/jakenikea-svg/Tuckshop-Books-/actions/runs/51969371445).
+
+Reading the CI failure needed GitHub *annotations* rather than logs, because the
+Actions log blob store is unreachable from this environment; the workflow now
+emits compiler/test errors as annotations for that reason.
 
 ## Deliberately out of scope (recorded, not secrets)
 

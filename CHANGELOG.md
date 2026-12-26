@@ -67,15 +67,24 @@ unchanged, so upgrading in place loses nothing).
   keystore default path sits inside this repository.
 - Removed the template tests (`ExampleUnitTest`, `ExampleRobolectricTest`).
 
+### Verification
+
+- **Unit tests: green on CI** — `./gradlew :app:testDebugUnitTest`, 34 tests across
+  five suites, on the commit this tag points at (https://github.com/jakenikea-svg/Tuckshop-Books-/actions/runs/51969371445).
+- The first CI run caught a defect the static checks could not: an
+  expression-bodied test returned `assertThrows()`'s value instead of `Unit`, so
+  JUnit 4 rejected the whole `TuckshopRepositoryTest` class
+  (`InvalidTestClassError`) and its 12 tests never ran. Fixed before this tag;
+  that class now runs.
+- Before CI existed, the authoring environment had no JDK/Android SDK, so
+  verification was static: structural checks on all 38 Kotlin files, import and
+  symbol resolution, and an independent mirror of the new lockout and change
+  arithmetic — which caught a negative-"change" bug on credit sales before commit.
+
 ### Known gaps at this release
 
-- **The unit tests are committed but not executed in the build environment that
-  produced this release** (no JDK/Android SDK available there). Verification for
-  1.1.0 was static: Kotlin structural checks across all 38 source files,
-  import/symbol resolution, and an independent mirror of the new lockout and
-  change arithmetic. Treat the first CI run as the real gate.
-- No APK is attached to this release; build with
-  `./gradlew :app:assembleRelease` (see `README.md`).
+- **No APK is attached.** Nothing was compiled in the authoring environment; build
+  with `./gradlew :app:assembleRelease` (see `README.md` for signing env vars).
 - `app/schemas/1.json` still has to be committed from the first successful build.
 - Cloud sync remains unimplemented (`sync_queue` rows are written, nothing drains
   them); backup/restore is still the only disaster-recovery path.
