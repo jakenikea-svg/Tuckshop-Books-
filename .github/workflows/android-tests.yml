@@ -45,7 +45,21 @@ jobs:
       # The app builds without any secrets: offline-only mode is the default.
       # .env is optional and .env.example is committed, so no keys are injected here.
       - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest --stacktrace --console=plain 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+
+      # The Actions log blob store is not reachable from every environment (sandboxes,
+      # restricted networks), so also surface the real errors as annotations, which are
+      # readable over the GitHub API.
+      - name: Explain failure (annotations)
+        if: failure()
+        run: |
+          grep -nE '^(e: |error:|FAILURE:|What went wrong|Caused by:)|Compilation error|> Task .* FAILED|FAILED$' "$RUNNER_TEMP/gradle.log" \
+            | head -30 \
+            | while IFS= read -r line; do echo "::error::$line"; done
+          echo "--- last 60 lines ---"
+          tail -60 "$RUNNER_TEMP/gradle.log"
 
       - name: Upload test reports
         if: always()
