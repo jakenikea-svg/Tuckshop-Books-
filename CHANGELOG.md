@@ -30,6 +30,11 @@ change, no behaviour change.
   [`docs/assets/social-preview.jpg`](docs/assets/social-preview.jpg) (1280×640, a plain
   crop of the app's own illustration).
 
+- `.github/workflows/release-apk.yml` — builds a debug APK on the CI runner
+  (generating the standard public debug keystore, since the real one stays
+  git-ignored) and attaches it to the release with a `.sha256` checksum. Runs on
+  `release: published` and on demand for an existing tag.
+
 ### Changed
 
 - `README.md` rewritten: motivation, feature and screen tables, verified build/test

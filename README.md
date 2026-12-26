@@ -223,8 +223,15 @@ before the fix or feature they cover — see
    gh release create v1.1.1 --verify-tag --title "v1.1.1" --notes-file NOTES.md
    ```
 
-   Build the APK on a machine with the Android SDK and attach it to the release; CI
-   currently verifies tests only, not packaging.
+   The [`Release APK`](.github/workflows/release-apk.yml) workflow then builds a
+   debug APK on the runner and attaches it (plus a `.sha256`) to the release
+   automatically. It is a debug build signed with the standard public debug key —
+   installable, but not the upload-key-signed build you would ship to Play. For an
+   existing release, run the workflow manually:
+
+   ```bash
+   gh workflow run release-apk.yml -f tag=v1.1.0
+   ```
 
 ## Roadmap
 
