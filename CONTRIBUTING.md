@@ -119,9 +119,10 @@ Good first contributions, in order of usefulness:
    Stock Count, Debts (customer ledger), Reports and Cash at a phone width. Add them
    as `docs/screenshots/<screen>.png` and reference them from the README. Use real
    data you are happy to publish — not a real customer's name or phone number.
-2. **Honest build verification.** Build an APK on a machine with the Android SDK,
-   attach it to a release, and report anything that breaks on a low-end device or
-   an old Android version (24–29 are under-represented).
+2. **Honest build verification.** Install the APK attached to the latest release
+   (built by CI, debug-signed) on a real low-end device and report what breaks —
+   Android 24–29 are under-represented, and screen sizes below 5" have never been
+   tested.
 3. **Translation groundwork.** Extract user-facing strings, add a `Shona` /
    `Ndebele` locale, and keep the numbers formatted with the existing money
    helpers.

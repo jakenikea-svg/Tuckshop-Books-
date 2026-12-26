@@ -18,11 +18,12 @@ current behaviour lives in [`docs/`](docs/README.md).
 
 Gaps that are small enough to be the next thing a contributor picks up:
 
-1. **Attach a built APK to the release.** CI currently runs the unit tests only;
-   no machine in the authoring environment had the Android SDK, so `v1.1.0` ships
-   as source only. A workflow step that runs `:app:assembleDebug` (or a signed
-   release build with a repository secret) closes the "can I actually install it?"
-   gap for non-developers.
+1. **A signed release build, not just the debug APK.** The
+   [`Release APK`](.github/workflows/release-apk.yml) workflow now builds
+   `:app:assembleDebug` on the runner and attaches it to the release, which closes the
+   "can I actually install it?" gap for a shop owner. What is still missing is a build
+   signed with the upload key (keystore in repository secrets) so the artifact can be
+   updated in place and eventually published to Play.
 2. **Commit the first `app/schemas/1.json`.** `exportSchema = true` is already on,
    but the JSON only appears on a machine that has run a build. Without it,
    `DatabaseSchemaTest` still passes but the first migration has nothing to be
