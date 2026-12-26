@@ -1,5 +1,11 @@
 # Tuckshop Books — Project Audit & Integration Review
 
+> **Status note (2026-12-26):** this report describes an older tree. The Drift
+> schema is now `schemaVersion => 4` with 22 tables (not 2 / 20), and the
+> column lists in §3 are stale. The shipping Android app remains `app/`
+> (Kotlin/Room) — see the root `README.md`. Treat this document as history, not
+> as current state. This file now lives in `archive/flutter_phase1/`.
+
 **Audit Scope:** Full inspection of both codebases in this workspace:
 - `/app/` — Live native Android app (**Kotlin + Jetpack Compose + Room**)
 - `/flutter_phase1/` — Parallel Flutter codebase (**Dart + Drift + Riverpod + GoRouter**)
