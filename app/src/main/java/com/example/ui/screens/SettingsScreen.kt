@@ -35,6 +35,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +72,13 @@ fun SettingsScreen(
         mutableStateOf(CurrencyCode.fromCode(shop?.defaultCurrency ?: "USD"))
     }
     var showPinDialog by remember { mutableStateOf(false) }
+    var showDisablePinDialog by remember { mutableStateOf(false) }
+
+    // Close the confirm dialog only once the PIN store actually reports the lock is off,
+    // so a wrong PIN leaves the dialog (and its error) in place.
+    LaunchedEffect(bundle.prefs.pinEnabled) {
+        if (!bundle.prefs.pinEnabled) showDisablePinDialog = false
+    }
 
     Column(Modifier.fillMaxSize()) {
         TuckshopPageHeader(
@@ -197,7 +205,7 @@ fun SettingsScreen(
                                 }
                             }
                             Text(
-                                if (bundle.prefs.pinEnabled) "4-digit salted SHA-256 hash enabled"
+                                if (bundle.prefs.pinEnabled) "4-digit PIN • salted PBKDF2 hash • lockout after 5 tries"
                                 else "Optional lock to protect shop books on shared phones",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -206,8 +214,7 @@ fun SettingsScreen(
                         Switch(
                             checked = bundle.prefs.pinEnabled,
                             onCheckedChange = { enable ->
-                                if (enable) showPinDialog = true
-                                else viewModel.disablePin()
+                                if (enable) showPinDialog = true else showDisablePinDialog = true
                             }
                         )
                     }
@@ -249,6 +256,51 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showDisablePinDialog) {
+        var currentPin by remember { mutableStateOf("") }
+        var error by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { showDisablePinDialog = false },
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Turn off App PIN lock?", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Enter the current PIN to confirm. This keeps a shared counter phone from having its lock removed by whoever is holding it.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedTextField(
+                        value = currentPin,
+                        onValueChange = { if (it.length <= 4 && it.all(Char::isDigit)) { currentPin = it; error = null } },
+                        label = { Text("Current PIN") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("settings_disable_pin_input")
+                    )
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                }
+            },
+            confirmButton = {
+                Button(
+                    shape = RoundedCornerShape(12.dp),
+                    onClick = {
+                        if (currentPin.length != 4) {
+                            error = "PIN must be 4 digits."
+                        } else {
+                            viewModel.disablePinWithPin(currentPin) { message -> error = message }
+                        }
+                    },
+                    modifier = Modifier.testTag("settings_disable_pin_confirm")
+                ) { Text("Turn off lock", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDisablePinDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 
     if (showPinDialog) {

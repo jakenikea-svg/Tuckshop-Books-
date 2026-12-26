@@ -523,7 +523,10 @@ private fun CheckoutPaymentSheetContent(
     val mobileMinor = rawMobileMinor ?: 0L
     val paidTotal = cashMinor + mobileMinor
     val creditPortion = (totalMinor - paidTotal).coerceAtLeast(0L)
-    val overpaid = paidTotal > totalMinor
+    // Cash handed over above the total is change, not overpayment. Mobile money cannot
+    // be over-tendered because there is no way to hand physical change back through it.
+    val changeDue = (paidTotal - totalMinor).coerceAtLeast(0L)
+    val mobileExceedsTotal = mobileMinor > totalMinor
     val halfMobileMinor = totalMinor / 2L
     val halfCashMinor = totalMinor - halfMobileMinor
     val shortStockLines = remember(cartLines) {
@@ -722,11 +725,17 @@ private fun CheckoutPaymentSheetContent(
             )
         }
 
-        if (overpaid) {
+        if (mobileExceedsTotal) {
             NoticeBanner(
-                text = "Cash + Mobile exceeds total by ${FinancialEngine.formatMoney(paidTotal - totalMinor, currency)}. Adjust amounts.",
+                text = "Mobile money cannot exceed the sale total. Reduce it to ${FinancialEngine.formatMoney(totalMinor, currency)} and hand back any difference as cash change.",
                 containerColor = MaterialTheme.colorScheme.errorContainer,
                 contentColor = MaterialTheme.colorScheme.onErrorContainer
+            )
+        } else if (changeDue > 0L) {
+            NoticeBanner(
+                text = "Change to give: ${FinancialEngine.formatMoney(changeDue, currency)}. Only ${FinancialEngine.formatMoney(totalMinor, currency)} is recorded as the sale.",
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
             )
         } else if (creditPortion > 0L) {
             NoticeBanner(
@@ -852,7 +861,7 @@ private fun CheckoutPaymentSheetContent(
                     } else {
                         "Discount cannot exceed sale subtotal."
                     }
-                    overpaid -> errorMsg = "Payment exceeds sale total."
+                    mobileExceedsTotal -> errorMsg = "Mobile money cannot exceed the sale total. Give cash change instead."
                     shortStockLines.isNotEmpty() && !allowStockOverride -> {
                         errorMsg = "Reduce short-stock quantities or enable owner override above."
                     }

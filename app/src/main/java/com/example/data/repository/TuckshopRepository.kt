@@ -28,7 +28,9 @@ import com.example.data.prefs.AppPreferences
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 data class CartLine(
@@ -37,6 +39,19 @@ data class CartLine(
 ) {
     val lineTotalMinor: Long get() = product.sellingPriceMinor * quantity.toLong()
 }
+
+/**
+ * Read-only summary of a backup file, shown to the owner before a restore is allowed
+ * to replace live data.
+ */
+data class BackupPreview(
+    val shopName: String,
+    val backupVersion: Int,
+    val exportedAt: Long,
+    val saleCount: Int,
+    val customerCount: Int,
+    val productCount: Int
+)
 
 data class CheckoutPaymentInput(
     val cashPaidMinor: Long,
@@ -488,9 +503,17 @@ class TuckshopRepository(
         }
         val discount = payment.discountMinor
         val total = subtotal - discount
-        val totalPaidNow = payment.cashPaidMinor + payment.mobilePaidMinor
-        require(totalPaidNow <= total) { "Payment received exceeds sale total." }
-        val creditPortion = total - totalPaidNow
+        val mobilePaid = payment.mobilePaidMinor
+        require(mobilePaid <= total) {
+            "Mobile money cannot exceed the sale total. Record the excess as cash change instead."
+        }
+        // Customers routinely hand over a larger note. Only the amount actually owed is
+        // applied to the sale; the remainder is change handed back and is never booked
+        // as revenue, cash received, or debt.
+        val appliedCash = payment.cashPaidMinor.coerceAtMost(total - mobilePaid)
+        val appliedPaidNow = appliedCash + mobilePaid
+        val changeDueMinor = (payment.cashPaidMinor + mobilePaid - total).coerceAtLeast(0L)
+        val creditPortion = total - appliedPaidNow
         if (creditPortion > 0L) {
             require(!payment.customerId.isNullOrBlank()) { "Select or add a customer for credit sales." }
         }
@@ -534,12 +557,12 @@ class TuckshopRepository(
         dao.insertSaleItems(saleItems)
 
         val paymentRows = mutableListOf<PaymentEntity>()
-        if (payment.cashPaidMinor > 0L) {
+        if (appliedCash > 0L) {
             paymentRows.add(
                 PaymentEntity(
                     shopId = shopId,
                     saleId = sale.id,
-                    amountMinor = payment.cashPaidMinor,
+                    amountMinor = appliedCash,
                     currency = currency.code,
                     paymentMethod = PaymentMethod.CASH.name,
                     createdAt = now
@@ -589,7 +612,8 @@ class TuckshopRepository(
             entityId = sale.id,
             operation = "INSERT",
             summary = "Sale $saleNumber: ${FinancialEngine.formatMoney(total, currency)}" +
-                if (creditPortion > 0L) " (Credit ${FinancialEngine.formatMoney(creditPortion, currency)})" else ""
+                (if (creditPortion > 0L) " (Credit ${FinancialEngine.formatMoney(creditPortion, currency)})" else "") +
+                (if (changeDueMinor > 0L) " (Change ${FinancialEngine.formatMoney(changeDueMinor, currency)} returned)" else "")
         )
         sale
     }
@@ -598,8 +622,11 @@ class TuckshopRepository(
      * Reverses/voids a sale without deleting history, restoring stock and recording an audit trail.
      */
     suspend fun reverseSale(saleId: String, reason: String) = db.withTransaction {
-        val sale = dao.getSaleById(saleId) ?: return@withTransaction
-        if (SaleStatus.fromName(sale.status) == SaleStatus.REVERSED) return@withTransaction
+        val sale = dao.getSaleById(saleId)
+            ?: throw IllegalStateException("Sale not found. Refresh and try again.")
+        if (SaleStatus.fromName(sale.status) == SaleStatus.REVERSED) {
+            throw IllegalStateException("${sale.saleNumber} is already reversed.")
+        }
         val now = System.currentTimeMillis()
         val cleanReason = reason.trim().ifBlank { "Reversed by owner" }
         dao.updateSale(
@@ -609,23 +636,29 @@ class TuckshopRepository(
                 reversedAt = now
             )
         )
-        val items = dao.getSaleItemsForSale(sale.id)
-        items.forEach { item ->
-            val product = dao.getProductById(item.productId)
-            if (product != null) {
-                dao.updateProductQuantity(product.id, product.quantity + item.quantity, now)
-                dao.insertStockMovement(
-                    StockMovementEntity(
-                        shopId = sale.shopId,
-                        productId = product.id,
-                        productName = item.productName,
-                        movementType = StockMovementType.REVERSAL.name,
-                        quantityChange = item.quantity,
-                        referenceId = sale.id,
-                        reason = "Reversed ${sale.saleNumber}: $cleanReason",
-                        createdAt = now
+        // Individual sales deducted stock at checkout, so a reversal puts it back.
+        // Estimated stock-count sales are the exception: their product quantities were
+        // already set to the physical closing count during reconciliation, so adding the
+        // estimated quantity back would inflate stock. Their stock stays as counted.
+        if (!sale.isEstimate) {
+            val items = dao.getSaleItemsForSale(sale.id)
+            items.forEach { item ->
+                val product = dao.getProductById(item.productId)
+                if (product != null) {
+                    dao.updateProductQuantity(product.id, product.quantity + item.quantity, now)
+                    dao.insertStockMovement(
+                        StockMovementEntity(
+                            shopId = sale.shopId,
+                            productId = product.id,
+                            productName = item.productName,
+                            movementType = StockMovementType.REVERSAL.name,
+                            quantityChange = item.quantity,
+                            referenceId = sale.id,
+                            reason = "Reversed ${sale.saleNumber}: $cleanReason",
+                            createdAt = now
+                        )
                     )
-                )
+                }
             }
         }
         val user = dao.getPrimaryUser()
@@ -636,7 +669,8 @@ class TuckshopRepository(
             entityType = "sales",
             entityId = sale.id,
             operation = "UPDATE",
-            summary = "Reversed ${sale.saleNumber}: $cleanReason"
+            summary = "Reversed ${sale.saleNumber}: $cleanReason" +
+                if (sale.isEstimate) " (estimated stock-count sale: stock left as counted)" else ""
         )
     }
 
@@ -1092,47 +1126,81 @@ class TuckshopRepository(
             cashSessions = dao.getAllCashSessions(shopId),
             auditLogs = dao.getAllAuditLogs(shopId)
         )
-        return backupAdapter.toJson(payload)
+        return withContext(Dispatchers.Default) { backupAdapter.toJson(payload) }
     }
 
-    suspend fun restoreBackupJson(json: String): ShopEntity = db.withTransaction {
-        val payload = backupAdapter.fromJson(json) ?: error("Invalid backup file format.")
+    /**
+     * Describes a backup file without changing anything. The restore screen uses this
+     * to show the owner exactly what is in the file before replacing live data.
+     */
+    suspend fun inspectBackupJson(json: String): BackupPreview {
+        val payload = parseBackupPayload(json)
+        return BackupPreview(
+            shopName = payload.shop.name,
+            backupVersion = payload.backupVersion,
+            exportedAt = payload.exportedAt,
+            saleCount = payload.sales.size,
+            customerCount = payload.customers.size,
+            productCount = payload.products.size
+        )
+    }
+
+    /** Parses and validates a backup payload. Never touches the database. */
+    private suspend fun parseBackupPayload(json: String): TuckshopBackupPayload {
+        val payload = withContext(Dispatchers.Default) {
+            runCatching { backupAdapter.fromJson(json) }.getOrElse { cause ->
+                // Never surface raw Moshi text in the UI; owners need one clear sentence.
+                throw IllegalStateException(
+                    "Invalid backup file format. Choose a JSON file exported by Tuckshop Books.",
+                    cause
+                )
+            }
+        } ?: error("Invalid backup file format. Choose a JSON file exported by Tuckshop Books.")
         require(payload.backupVersion == 1) { "Unsupported backup version (${payload.backupVersion})." }
         require(payload.shop.id.isNotBlank() && payload.shop.name.isNotBlank()) {
             "Backup file is missing shop details."
         }
-        dao.clearStockCounts()
-        dao.clearStockSessions()
-        dao.clearPayments()
-        dao.clearSaleItems()
-        dao.clearSales()
-        dao.clearDebtPayments()
-        dao.clearExpenses()
-        dao.clearStockMovements()
-        dao.clearCashSessions()
-        dao.clearAuditLogs()
-        dao.clearSyncQueue()
-        dao.clearCustomers()
-        dao.clearProducts()
-        dao.clearShops()
-        dao.clearUsers()
+        return payload
+    }
 
-        payload.user?.let { dao.insertUser(it) }
-        dao.insertShop(payload.shop)
-        payload.products.forEach { dao.insertProduct(it) }
-        payload.customers.forEach { dao.insertCustomer(it) }
-        payload.stockSessions.forEach { dao.insertStockSession(it) }
-        if (payload.stockCounts.isNotEmpty()) dao.insertStockCounts(payload.stockCounts)
-        payload.sales.forEach { dao.insertSale(it) }
-        if (payload.saleItems.isNotEmpty()) dao.insertSaleItems(payload.saleItems)
-        if (payload.payments.isNotEmpty()) dao.insertPayments(payload.payments)
-        payload.debtPayments.forEach { dao.insertDebtPayment(it) }
-        payload.expenses.forEach { dao.insertExpense(it) }
-        if (payload.stockMovements.isNotEmpty()) dao.insertStockMovements(payload.stockMovements)
-        payload.cashSessions.forEach { dao.insertCashSession(it) }
-        payload.auditLogs.forEach { dao.insertAuditLog(it) }
+    suspend fun restoreBackupJson(json: String): ShopEntity {
+        // Validation happens before the destructive transaction opens, so a corrupt or
+        // newer-format file can never cost the owner their existing books.
+        val payload = parseBackupPayload(json)
+        return db.withTransaction {
+            dao.clearStockCounts()
+            dao.clearStockSessions()
+            dao.clearPayments()
+            dao.clearSaleItems()
+            dao.clearSales()
+            dao.clearDebtPayments()
+            dao.clearExpenses()
+            dao.clearStockMovements()
+            dao.clearCashSessions()
+            dao.clearAuditLogs()
+            dao.clearSyncQueue()
+            dao.clearCustomers()
+            dao.clearProducts()
+            dao.clearShops()
+            dao.clearUsers()
 
-        prefs.setActiveShopId(payload.shop.id)
-        payload.shop
+            payload.user?.let { dao.insertUser(it) }
+            dao.insertShop(payload.shop)
+            payload.products.forEach { dao.insertProduct(it) }
+            payload.customers.forEach { dao.insertCustomer(it) }
+            payload.stockSessions.forEach { dao.insertStockSession(it) }
+            if (payload.stockCounts.isNotEmpty()) dao.insertStockCounts(payload.stockCounts)
+            payload.sales.forEach { dao.insertSale(it) }
+            if (payload.saleItems.isNotEmpty()) dao.insertSaleItems(payload.saleItems)
+            if (payload.payments.isNotEmpty()) dao.insertPayments(payload.payments)
+            payload.debtPayments.forEach { dao.insertDebtPayment(it) }
+            payload.expenses.forEach { dao.insertExpense(it) }
+            if (payload.stockMovements.isNotEmpty()) dao.insertStockMovements(payload.stockMovements)
+            payload.cashSessions.forEach { dao.insertCashSession(it) }
+            payload.auditLogs.forEach { dao.insertAuditLog(it) }
+
+            prefs.setActiveShopId(payload.shop.id)
+            payload.shop
+        }
     }
 }

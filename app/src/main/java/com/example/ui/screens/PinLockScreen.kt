@@ -45,13 +45,17 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.UsdHeroEnd
 import com.example.ui.theme.UsdHeroStart
 
+/**
+ * Lock screen. All security policy (hashing, attempt counting, lockout) lives in
+ * AppPreferences; this screen only collects digits and renders [message].
+ */
 @Composable
 fun PinLockScreen(
     shopName: String,
-    onUnlock: (String) -> Boolean
+    message: String?,
+    onSubmit: (String) -> Unit
 ) {
     var entered by remember { mutableStateOf("") }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
 
     Box(
         modifier = Modifier
@@ -105,7 +109,7 @@ fun PinLockScreen(
                             .clip(CircleShape)
                             .background(
                                 when {
-                                    errorMsg != null -> DangerRed.copy(alpha = 0.7f)
+                                    message != null -> DangerRed.copy(alpha = 0.7f)
                                     filled -> MaterialTheme.colorScheme.primary
                                     else -> MaterialTheme.colorScheme.outline
                                 }
@@ -116,7 +120,7 @@ fun PinLockScreen(
 
             Spacer(Modifier.height(12.dp))
             Text(
-                text = errorMsg ?: "",
+                text = message ?: "",
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium,
                 color = DangerRed,
@@ -145,17 +149,14 @@ fun PinLockScreen(
                                         .size(72.dp)
                                         .clip(CircleShape)
                                         .clickable {
-                                            errorMsg = null
                                             if (key == "DEL") {
                                                 if (entered.isNotEmpty()) entered = entered.dropLast(1)
                                             } else if (entered.length < 4) {
                                                 val next = entered + key
                                                 entered = next
                                                 if (next.length == 4) {
-                                                    if (!onUnlock(next)) {
-                                                        errorMsg = "Incorrect PIN. Try again."
-                                                        entered = ""
-                                                    }
+                                                    onSubmit(next)
+                                                    entered = ""
                                                 }
                                             }
                                         }
