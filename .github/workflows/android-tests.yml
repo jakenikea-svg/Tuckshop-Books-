@@ -55,11 +55,19 @@ jobs:
       - name: Explain failure (annotations)
         if: failure()
         run: |
-          grep -nE '^(e: |error:|FAILURE:|What went wrong|Caused by:)|Compilation error|> Task .* FAILED|FAILED$' "$RUNNER_TEMP/gradle.log" \
-            | head -30 \
-            | while IFS= read -r line; do echo "::error::$line"; done
-          echo "--- last 60 lines ---"
-          tail -60 "$RUNNER_TEMP/gradle.log"
+          # Emit each failing test/task line plus the exception block that follows it.
+          grep -nE '(FAILED$|What went wrong|^e: |error:)' "$RUNNER_TEMP/gradle.log" \
+            | head -20 \
+            | cut -d: -f1 \
+            | while read -r lineno; do
+                sed -n "${lineno},$((lineno + 6))p" "$RUNNER_TEMP/gradle.log" | while IFS= read -r line; do
+                  echo "::error::${line}"
+                done
+              done
+          # Exception type lines anywhere in the log (message text follows on the same line).
+          grep -nE '(Exception|Caused by|AssertionError|UnsatisfiedLinkError|IllegalStateException)' "$RUNNER_TEMP/gradle.log" \
+            | head -12 \
+            | while IFS= read -r line; do echo "::error::${line}"; done
 
       - name: Upload test reports
         if: always()
