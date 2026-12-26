@@ -70,7 +70,8 @@ unchanged, so upgrading in place loses nothing).
 ### Verification
 
 - **Unit tests: green on CI** — `./gradlew :app:testDebugUnitTest`, 34 tests across
-  five suites, on the commit this tag points at (https://github.com/jakenikea-svg/Tuckshop-Books-/actions/runs/51969371445).
+  five suites, on the code commit `32ab932`; the tagged commit adds this changelog
+  and the plan note only, no code. Run: (https://github.com/jakenikea-svg/Tuckshop-Books-/actions/runs/51969371445).
 - The first CI run caught a defect the static checks could not: an
   expression-bodied test returned `assertThrows()`'s value instead of `Unit`, so
   JUnit 4 rejected the whole `TuckshopRepositoryTest` class
