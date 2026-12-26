@@ -7,6 +7,7 @@
 | [`data-model.md`](data-model.md) | each table and column, relationships, invariants worth protecting |
 | [`spec/tuckshop-books-mvp-spec.md`](spec/tuckshop-books-mvp-spec.md) | the original product specification (its Flutter stack is stale; its business rules still bind) |
 | [`plans/`](plans/) | implementation plans and the verification record for each chunk of work |
+| [`repository-settings.md`](repository-settings.md) | the canonical About text, topics, social preview and security switches, with the exact values to paste |
 
 Elsewhere in the repository:
 

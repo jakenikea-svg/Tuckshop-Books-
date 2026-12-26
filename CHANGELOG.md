@@ -23,6 +23,12 @@ change, no behaviour change.
   [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 - GitHub issue forms for bugs and feature requests, a pull-request template with a
   "how it was verified" checklist, and `.editorconfig`.
+- [`docs/repository-settings.md`](docs/repository-settings.md) — the canonical About
+  description, topics, social preview and security switches. Repository metadata cannot
+  be written by the release automation (the API returns 403), so the values live in the
+  repository ready to paste, together with
+  [`docs/assets/social-preview.jpg`](docs/assets/social-preview.jpg) (1280×640, a plain
+  crop of the app's own illustration).
 
 ### Changed
 
