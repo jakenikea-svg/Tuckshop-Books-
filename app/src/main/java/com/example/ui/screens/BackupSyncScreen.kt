@@ -29,8 +29,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +45,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.repository.BackupPreview
 import com.example.data.repository.FinancialEngine
 import com.example.ui.components.NoticeBanner
 import com.example.ui.components.OfflineStatusPill
@@ -52,7 +59,10 @@ import com.example.ui.theme.PositiveGreen
 import com.example.ui.theme.PositiveTint
 import com.example.ui.theme.WarningAmber
 import com.example.ui.theme.WarningTint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 @Composable
 fun BackupSyncScreen(
@@ -62,6 +72,7 @@ fun BackupSyncScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var pendingRestore by remember { mutableStateOf<PendingRestore?>(null) }
 
     val pendingCount = bundle.syncQueue.count { it.status == "PENDING" }
     val syncedCount = bundle.syncQueue.count { it.status == "SYNCED" }
@@ -75,8 +86,10 @@ fun BackupSyncScreen(
                 val result = viewModel.generateBackupJson()
                 result.onSuccess { json ->
                     runCatching {
-                        context.contentResolver.openOutputStream(uri)?.use { out ->
-                            out.write(json.toByteArray(Charsets.UTF_8))
+                        withContext(Dispatchers.IO) {
+                            context.contentResolver.openOutputStream(uri)?.use { out ->
+                                out.write(json.toByteArray(Charsets.UTF_8))
+                            }
                         }
                     }.onSuccess {
                         viewModel.showMessage("Backup saved successfully.")
@@ -95,15 +108,26 @@ fun BackupSyncScreen(
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        input.bufferedReader().readText()
+                val read = runCatching {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            input.bufferedReader().readText()
+                        }
                     } ?: error("Could not read file.")
-                }.onSuccess { json ->
-                    viewModel.restoreBackupJson(json)
-                }.onFailure { e ->
-                    viewModel.showMessage(e.message ?: "Failed to read backup file.", isError = true)
                 }
+                if (read.isFailure) {
+                    val reason = read.exceptionOrNull()?.message ?: "Failed to read backup file."
+                    viewModel.showMessage(reason, isError = true)
+                    return@launch
+                }
+
+                // Never restore blind: show what is in the file first.
+                val json = read.getOrThrow()
+                viewModel.inspectBackup(json)
+                    .onSuccess { preview -> pendingRestore = PendingRestore(json, preview) }
+                    .onFailure { e ->
+                        viewModel.showMessage(e.message ?: "That file is not a Tuckshop Books backup.", isError = true)
+                    }
             }
         }
     }
@@ -230,6 +254,72 @@ fun BackupSyncScreen(
             }
         }
     }
+
+    pendingRestore?.let { pending ->
+        val preview = pending.preview
+        AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Replace current books?", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Backup of \u201c${preview.shopName}\u201d exported ${FinancialEngine.formatDateTimeHarare(preview.exportedAt)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "Contains ${preview.saleCount} sales, ${preview.customerCount} customers and ${preview.productCount} products.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        "Restoring deletes everything currently on this phone and replaces it with this file. A safety copy of the current books is saved to app storage first, but it can only be read from this phone.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = DangerRed
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingRestore = null
+                        scope.launch {
+                            // Safety copy first: if it cannot be written, destroy nothing.
+                            val current = viewModel.generateBackupJson()
+                            if (current.isFailure) {
+                                val reason = current.exceptionOrNull()?.message ?: "unknown error"
+                                viewModel.showMessage(
+                                    "Restore cancelled: could not save a safety copy ($reason).",
+                                    isError = true
+                                )
+                                return@launch
+                            }
+                            val written = runCatching {
+                                withContext(Dispatchers.IO) {
+                                    writePreRestoreCopy(context, current.getOrThrow())
+                                }
+                            }
+                            if (written.isFailure) {
+                                val reason = written.exceptionOrNull()?.message ?: "unknown error"
+                                viewModel.showMessage(
+                                    "Restore cancelled: could not write a safety copy ($reason).",
+                                    isError = true
+                                )
+                                return@launch
+                            }
+                            viewModel.showMessage("Safety copy of current books saved as ${written.getOrThrow()}.")
+                            viewModel.restoreBackupJson(pending.json)
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.testTag("backup_restore_confirm_button")
+                ) { Text("Restore", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRestore = null }) { Text("Cancel") }
+            }
+        )
+    }
 }
 
 @Composable
@@ -251,4 +341,14 @@ private fun QueueStatCard(
             Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = color)
         }
     }
+}
+
+private data class PendingRestore(val json: String, val preview: BackupPreview)
+
+/** Writes the current books to app-private storage before a destructive restore. */
+private fun writePreRestoreCopy(context: android.content.Context, json: String): String {
+    val dir = File(context.filesDir, "pre_restore_backups").apply { mkdirs() }
+    val file = File(dir, "pre_restore_${System.currentTimeMillis()}.json")
+    file.writeText(json)
+    return file.name
 }

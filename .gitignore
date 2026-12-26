@@ -17,3 +17,10 @@ local.properties
 .env
 debug.keystore
 .android-preview/
+
+# Signing material — must never be committed (release keystore default path is
+# ${rootDir}/my-upload-key.jks, i.e. inside this repo).
+*.jks
+*.keystore
+key.properties
+.env.local

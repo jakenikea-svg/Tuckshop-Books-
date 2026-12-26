@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -58,6 +59,7 @@ import com.example.ui.theme.DangerRed
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.MobileBlue
 import com.example.ui.theme.PositiveGreen
+import kotlinx.coroutines.launch
 
 @Composable
 fun ReportsScreen(
@@ -66,6 +68,7 @@ fun ReportsScreen(
     onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val reportScope = rememberCoroutineScope()
     val filter by viewModel.reportFilter.collectAsStateWithLifecycle()
     val currency by viewModel.reportCurrency.collectAsStateWithLifecycle()
 
@@ -95,16 +98,26 @@ fun ReportsScreen(
                 trailing = {
                     OutlinedButton(
                         onClick = {
-                            val csv = viewModel.generateSalesCsv(currency, filter)
-                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/csv"
-                                putExtra(Intent.EXTRA_SUBJECT, "Tuckshop Books ${currency.code} Sales (${filter.label})")
-                                putExtra(Intent.EXTRA_TEXT, csv)
-                            }
-                            runCatching {
-                                context.startActivity(Intent.createChooser(sendIntent, "Export CSV report"))
-                            }.onFailure {
-                                viewModel.showMessage("Could not open share menu.", isError = true)
+                            reportScope.launch {
+                                val csvResult = runCatching { viewModel.generateSalesCsv(currency, filter) }
+                                if (csvResult.isFailure) {
+                                    viewModel.showMessage(
+                                        csvResult.exceptionOrNull()?.message ?: "Could not build CSV.",
+                                        isError = true
+                                    )
+                                    return@launch
+                                }
+                                val csv = csvResult.getOrThrow()
+                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/csv"
+                                    putExtra(Intent.EXTRA_SUBJECT, "Tuckshop Books ${currency.code} Sales (${filter.label})")
+                                    putExtra(Intent.EXTRA_TEXT, csv)
+                                }
+                                runCatching {
+                                    context.startActivity(Intent.createChooser(sendIntent, "Export CSV report"))
+                                }.onFailure {
+                                    viewModel.showMessage("Could not open share menu.", isError = true)
+                                }
                             }
                         },
                         shape = RoundedCornerShape(12.dp),

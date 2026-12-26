@@ -24,7 +24,9 @@ import androidx.room.RoomDatabase
         SyncQueueEntity::class
     ],
     version = 1,
-    exportSchema = false
+    // Schema JSON is written to app/schemas and must be committed: it is the baseline
+    // every future Room migration is verified against (see app/schemas/README.md).
+    exportSchema = true
 )
 abstract class TuckshopDatabase : RoomDatabase() {
     abstract fun tuckshopDao(): TuckshopDao

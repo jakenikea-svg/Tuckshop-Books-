@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.TuckshopDatabase
 import com.example.data.model.CurrencyCode
 import com.example.data.model.SaleMode
+import com.example.data.model.SaleStatus
 import com.example.data.model.StockMovementType
 import com.example.data.prefs.AppPreferences
 import com.example.data.repository.CartLine
@@ -15,6 +16,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -194,6 +196,153 @@ class TuckshopRepositoryTest {
         } catch (_: IllegalArgumentException) {
             // Expected
         }
+        assertNotNull(db.tuckshopDao().getShopById(shopId))
+    }
+
+    // --- Cash handling -------------------------------------------------------
+
+    @Test
+    fun cashTenderedAboveTotalIsBookedAsChangeNotRevenue() = runBlocking {
+        val prod = repo.addProduct(shopId, "Bread", "Groceries", "Loaf", CurrencyCode.USD, 70L, 120L, 10, 2)
+
+        val sale = repo.recordIndividualSale(
+            shopId = shopId,
+            currency = CurrencyCode.USD,
+            lines = listOf(CartLine(prod, 1)),
+            // Customer pays with a $5 note for a $1.20 loaf.
+            payment = CheckoutPaymentInput(cashPaidMinor = 500L, mobilePaidMinor = 0L, customerId = null)
+        )
+
+        assertEquals(120L, sale.totalMinor)
+        val payments = db.tuckshopDao().getAllPayments(shopId)
+        assertEquals("only the amount owed may be booked as cash received", 120L, payments.sumOf { it.amountMinor })
+        assertEquals(9, db.tuckshopDao().getProductById(prod.id)?.quantity)
+    }
+
+    @Test
+    fun cashAndMobileTenderIsSplitSoOnlyTheTotalIsBooked() = runBlocking {
+        val prod = repo.addProduct(shopId, "Sugar", "Groceries", "kg", CurrencyCode.USD, 100L, 200L, 10, 2)
+
+        repo.recordIndividualSale(
+            shopId = shopId,
+            currency = CurrencyCode.USD,
+            lines = listOf(CartLine(prod, 1)),
+            // $2.00 sale: $5.00 cash tendered, $0 on mobile.
+            payment = CheckoutPaymentInput(cashPaidMinor = 500L, mobilePaidMinor = 0L, customerId = null)
+        )
+
+        val payments = db.tuckshopDao().getAllPayments(shopId)
+        assertEquals(200L, payments.sumOf { it.amountMinor })
+        assertTrue(payments.all { it.amountMinor > 0L })
+    }
+
+    @Test
+    fun mobileMoneyCannotBeTenderedAboveTheTotal() {
+        // Block body on purpose: an expression body ending in assertThrows() would return
+        // the expected exception, and JUnit 4 rejects non-void @Test methods.
+        runBlocking {
+            val prod = repo.addProduct(shopId, "Milk", "Dairy", "Litre", CurrencyCode.USD, 80L, 150L, 10, 2)
+
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking {
+                    repo.recordIndividualSale(
+                        shopId = shopId,
+                        currency = CurrencyCode.USD,
+                        lines = listOf(CartLine(prod, 1)),
+                        payment = CheckoutPaymentInput(cashPaidMinor = 0L, mobilePaidMinor = 500L, customerId = null)
+                    )
+                }
+            }
+        }
+    }
+
+    // --- Reversal rules ------------------------------------------------------
+
+    @Test
+    fun reversingAnEstimatedStockCountSaleLeavesStockAsPhysicallyCounted() = runBlocking {
+        val prod = repo.addProduct(shopId, "Bread", "Groceries", "Loaf", CurrencyCode.USD, 70L, 100L, 10, 2)
+        repo.closeCurrentSessionAndSwitchMode(shopId, SaleMode.STOCK_COUNT)
+        val session = db.tuckshopDao().getOpenStockSession(shopId)!!
+        val count = db.tuckshopDao().getStockCountsForSession(session.id).first()
+
+        // Counted 7 left of 10 -> estimated 3 sold at $1.00 = $3.00, all cash.
+        repo.updateStockCountLine(count, closingQuantity = 7, restockedQuantity = 0, wastedQuantity = 0)
+        repo.reconcileStockCountSession(
+            shopId = shopId,
+            sessionId = session.id,
+            usdCashMinor = 300L,
+            usdMobileMinor = 0L,
+            usdCreditCustomerId = null,
+            zigCashMinor = 0L,
+            zigMobileMinor = 0L,
+            zigCreditCustomerId = null
+        )
+        val afterReconcile = db.tuckshopDao().getProductById(prod.id)!!.quantity
+        assertEquals("stock must equal the physical count", 7, afterReconcile)
+        val estimate = db.tuckshopDao().getAllSales(shopId).first { it.isEstimate }
+
+        repo.reverseSale(estimate.id, "Counted the wrong shelf")
+
+        assertEquals(
+            "reversing an estimate must not add the estimated quantity back on top of the count",
+            7,
+            db.tuckshopDao().getProductById(prod.id)!!.quantity
+        )
+        assertEquals(SaleStatus.REVERSED.name, db.tuckshopDao().getSaleById(estimate.id)?.status)
+    }
+
+    @Test
+    fun reversingTheSameSaleTwiceIsRejectedInsteadOfSilentlyIgnored() = runBlocking {
+        val prod = repo.addProduct(shopId, "Soap", "Toiletries", "Piece", CurrencyCode.USD, 100L, 150L, 5, 1)
+        val sale = repo.recordIndividualSale(
+            shopId = shopId,
+            currency = CurrencyCode.USD,
+            lines = listOf(CartLine(prod, 1)),
+            payment = CheckoutPaymentInput(cashPaidMinor = 150L, mobilePaidMinor = 0L, customerId = null)
+        )
+
+        repo.reverseSale(sale.id, "Wrong item")
+
+        assertThrows(IllegalStateException::class.java) {
+            runBlocking { repo.reverseSale(sale.id, "Wrong item") }
+        }
+        // Stock is only restored once, not twice.
+        assertEquals(5, db.tuckshopDao().getProductById(prod.id)?.quantity)
+    }
+
+    // --- Backup safety -------------------------------------------------------
+
+    @Test
+    fun backupPreviewDescribesTheFileWithoutChangingAnything() = runBlocking {
+        repo.addProduct(shopId, "Bread", "Groceries", "Loaf", CurrencyCode.USD, 70L, 100L, 4, 2)
+        repo.addCustomer(shopId, "Amai Moyo", "0771234567", null)
+        val saleCountBefore = db.tuckshopDao().getSaleCount(shopId)
+
+        val json = repo.exportBackupJson(shopId)
+        val preview = repo.inspectBackupJson(json)
+
+        assertEquals("Moyo Shop", preview.shopName)
+        assertEquals(1, preview.backupVersion)
+        assertEquals(1, preview.productCount)
+        assertEquals(1, preview.customerCount)
+        assertEquals(saleCountBefore, preview.saleCount)
+        // Inspection must be read-only.
+        assertNotNull(db.tuckshopDao().getShopById(shopId))
+        assertEquals(1, db.tuckshopDao().getAllProducts(shopId).size)
+    }
+
+    @Test
+    fun inspectingGarbageOrNewerBackupsFailsWithoutTouchingTheDatabase() = runBlocking {
+        assertThrows(IllegalStateException::class.java) {
+            runBlocking { repo.inspectBackupJson("{not json") }
+        }
+
+        val valid = repo.exportBackupJson(shopId)
+        val fromTheFuture = valid.replace("\"backupVersion\":1", "\"backupVersion\":42")
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repo.inspectBackupJson(fromTheFuture) }
+        }
+
         assertNotNull(db.tuckshopDao().getShopById(shopId))
     }
 }

@@ -26,10 +26,13 @@ import com.example.data.model.SaleMode
 import com.example.data.model.StockMovementType
 import com.example.data.prefs.AppPreferences
 import com.example.data.prefs.AppPrefsSnapshot
+import com.example.data.prefs.PinAttemptResult
+import com.example.data.repository.BackupPreview
 import com.example.data.repository.CartLine
 import com.example.data.repository.CheckoutPaymentInput
 import com.example.data.repository.FinancialEngine
 import com.example.data.repository.TuckshopRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +47,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface AppEvent {
     data class Message(val text: String, val isError: Boolean = false) : AppEvent
@@ -103,6 +107,13 @@ class TuckshopViewModel(
 
     private val _isUnlocked = MutableStateFlow(false)
     val isUnlocked: StateFlow<Boolean> = _isUnlocked.asStateFlow()
+
+    /** Feedback for the lock screen: wrong-PIN guidance and lockout countdowns. */
+    private val _lockMessage = MutableStateFlow<String?>(null)
+    val lockMessage: StateFlow<String?> = _lockMessage.asStateFlow()
+
+    /** When the app last left the foreground, used for the re-lock grace period. */
+    private var backgroundedAtMillis: Long? = null
 
     // Cart state kept separate per currency so USD and ZiG are never mixed
     private val _activeSellCurrency = MutableStateFlow(CurrencyCode.USD)
@@ -222,29 +233,86 @@ class TuckshopViewModel(
 
     fun clearCart() { _cartQuantities.value = emptyMap() }
 
-    fun unlockWithPin(pin: String): Boolean {
-        val ok = preferences.verifyPin(pin, bundle.value.prefs)
-        if (ok) _isUnlocked.value = true
-        return ok
+    /**
+     * Attempts to unlock with [pin]. The outcome is surfaced through [lockMessage]
+     * so the lock screen can distinguish a wrong PIN from a lockout without owning
+     * any security policy itself.
+     */
+    fun unlockWithPin(pin: String) {
+        viewModelScope.launch {
+            when (val result = preferences.attemptPin(pin)) {
+                is PinAttemptResult.Unlocked, is PinAttemptResult.PinNotSet -> {
+                    _isUnlocked.value = true
+                    _lockMessage.value = null
+                }
+
+                is PinAttemptResult.WrongPin -> {
+                    _lockMessage.value = if (result.attemptsRemaining > 0) {
+                        "Incorrect PIN. ${result.attemptsRemaining} attempt(s) left."
+                    } else {
+                        "Incorrect PIN."
+                    }
+                }
+
+                is PinAttemptResult.LockedOut -> {
+                    val seconds = (result.remainingMillis + 999L) / 1000L
+                    _lockMessage.value = "Too many attempts. Try again in ${seconds}s."
+                }
+            }
+        }
     }
 
     fun bypassLockWhenPinDisabled() {
         _isUnlocked.value = true
+        _lockMessage.value = null
     }
 
     fun enablePin(pin: String) {
         viewModelScope.launch {
-            preferences.setPin(pin)
-            _isUnlocked.value = true
-            _events.tryEmit(AppEvent.Message("App PIN lock enabled."))
+            runCatching { preferences.setPin(pin) }
+                .onSuccess {
+                    _isUnlocked.value = true
+                    _lockMessage.value = null
+                    _events.tryEmit(AppEvent.Message("App PIN lock enabled."))
+                }
+                .onFailure { e ->
+                    _events.tryEmit(AppEvent.Message(e.message ?: "Could not set PIN.", isError = true))
+                }
         }
     }
 
-    fun disablePin() {
+    /**
+     * Disables the PIN lock. Requires the current PIN: without this check anyone
+     * holding an unlocked phone could remove the lock from Settings in one tap.
+     */
+    fun disablePinWithPin(pin: String, onError: (String) -> Unit = {}) {
         viewModelScope.launch {
-            preferences.disablePin()
-            _isUnlocked.value = true
-            _events.tryEmit(AppEvent.Message("App PIN lock disabled."))
+            val disabled = runCatching { preferences.disablePin(pin) }.getOrElse { false }
+            if (disabled) {
+                _isUnlocked.value = true
+                _lockMessage.value = null
+                _events.tryEmit(AppEvent.Message("App PIN lock disabled."))
+            } else {
+                val message = "Incorrect PIN. The lock stays on."
+                onError(message)
+                _events.tryEmit(AppEvent.Message(message, isError = true))
+            }
+        }
+    }
+
+    /** Records when the app went to the background so short trips do not force a re-lock. */
+    fun onAppBackgrounded(nowMillis: Long = System.currentTimeMillis()) {
+        if (bundle.value.prefs.pinEnabled) backgroundedAtMillis = nowMillis
+    }
+
+    /** Re-locks the app if it was away longer than [RE_LOCK_AFTER_MILLIS]. */
+    fun onAppForegrounded(nowMillis: Long = System.currentTimeMillis()) {
+        val since = backgroundedAtMillis ?: return
+        backgroundedAtMillis = null
+        if (!bundle.value.prefs.pinEnabled) return
+        if (nowMillis - since >= RE_LOCK_AFTER_MILLIS) {
+            _isUnlocked.value = false
+            _lockMessage.value = null
         }
     }
 
@@ -559,6 +627,10 @@ class TuckshopViewModel(
         repository.exportBackupJson(shopId)
     }
 
+    /** Parses a backup file without touching the database so the owner can confirm first. */
+    suspend fun inspectBackup(json: String): Result<BackupPreview> =
+        runCatching { repository.inspectBackupJson(json) }
+
     fun restoreBackupJson(json: String) {
         viewModelScope.launch {
             runCatching { repository.restoreBackupJson(json) }
@@ -575,19 +647,26 @@ class TuckshopViewModel(
         }
     }
 
-    fun generateSalesCsv(currency: CurrencyCode, filter: DateRangeFilter): String {
+    suspend fun generateSalesCsv(currency: CurrencyCode, filter: DateRangeFilter): String {
         val data = bundle.value
-        return FinancialEngine.generateSalesReportCsv(
-            currency = currency,
-            sales = data.sales,
-            payments = data.payments,
-            customers = data.customers,
-            fromMillis = FinancialEngine.startMillisForFilter(filter)
-        )
+        return withContext(Dispatchers.Default) {
+            FinancialEngine.generateSalesReportCsv(
+                currency = currency,
+                sales = data.sales,
+                payments = data.payments,
+                customers = data.customers,
+                fromMillis = FinancialEngine.startMillisForFilter(filter)
+            )
+        }
     }
 
     fun showMessage(text: String, isError: Boolean = false) {
         _events.tryEmit(AppEvent.Message(text, isError))
+    }
+
+    companion object {
+        /** Background time tolerated before the PIN lock re-arms (SAF pickers need this). */
+        const val RE_LOCK_AFTER_MILLIS: Long = 60_000L
     }
 
     class Factory(

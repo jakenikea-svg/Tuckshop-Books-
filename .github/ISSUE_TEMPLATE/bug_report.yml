@@ -1,0 +1,123 @@
+name: Bug report
+description: Something in the app is wrong, crashed, or produced the wrong number.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Do not paste a backup JSON file or a real customer's
+        name, phone number or balance** — it is a shop's whole ledger. Made-up
+        numbers are enough to reproduce almost any problem.
+
+        Security problems (someone reading or changing books without the PIN) go
+        through [SECURITY.md](https://github.com/jakenikea-svg/Tuckshop-Books-/blob/main/SECURITY.md),
+        not this form.
+
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: The release tag you installed, or the version in Android's app-info screen.
+      placeholder: v1.1.0
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: Samsung A04, Android 13
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen?
+      options:
+        - Selling / checkout
+        - Change calculation
+        - Stock count (end of day)
+        - Stock editing, restock, damage
+        - Credit book / customer ledger
+        - Overdue calculation
+        - Cash reconciliation
+        - Expenses
+        - Reports / CSV export
+        - Reversing a sale
+        - Backup, restore or sync screen
+        - PIN lock
+        - Setup wizard or settings
+        - Something else
+    validations:
+      required: true
+
+  - type: dropdown
+    id: currency
+    attributes:
+      label: Which currency was involved?
+      options:
+        - USD
+        - ZiG
+        - Both (separate transactions)
+        - Not currency-related
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps, with the quantities and amounts you used.
+      placeholder: |
+        1. Add product "Bread", USD, cost 0.70, price 1.20, quantity 10
+        2. Sell 2 loaves, cash 5.00
+        3. Open Home → Today
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      placeholder: Change due should be US$2.60 and today's sales should be US$2.40.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What actually happened
+      placeholder: Change shown is US$2.40 and today's sales show US$5.00.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: reproducible
+    attributes:
+      label: Does it happen every time?
+      options:
+        - Every time
+        - Sometimes
+        - Only happened once
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots (numbers only), a CSV export with names removed, or a note about what you did just before it broke.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before submitting
+      options:
+        - label: I have not included a backup file or anyone's real details.
+          required: true
+        - label: I searched existing issues for the same problem.
+          required: true

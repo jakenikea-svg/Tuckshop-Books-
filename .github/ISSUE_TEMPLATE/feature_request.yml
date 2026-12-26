@@ -1,0 +1,87 @@
+name: Feature request
+description: Suggest something the app should do, or do differently.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The most useful requests describe the shop, the job, and what the owner does
+        today instead. "I count 40 lines by hand every Friday" moves an idea up
+        faster than "add a dashboard". Please check
+        [ROADMAP.md](https://github.com/jakenikea-svg/Tuckshop-Books-/blob/main/ROADMAP.md)
+        first — some things are deliberately out of scope (currency conversion,
+        cloud accounts, editing sales).
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is hard, slow or error-prone today?
+      placeholder: At closing time I have to add up the notebook and the phone by hand to see if the tin matches.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like the app to do
+      description: Describe the screen or the number you want. Sketches are welcome.
+    validations:
+      required: true
+
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What you do today instead
+      description: The notebook, another app, a calculator, WhatsApp to yourself…
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the app?
+      options:
+        - Selling / checkout
+        - Stock and stock count
+        - Credit book (debts)
+        - Cash reconciliation
+        - Expenses
+        - Reports and exports
+        - Backup and restore
+        - Sync
+        - Lock and settings
+        - Setup / first run
+        - A new area
+    validations:
+      required: true
+
+  - type: dropdown
+    id: offline
+    attributes:
+      label: Does it need the internet?
+      description: The app currently declares no network permission. Anything that needs it is a design change, not an add-on.
+      options:
+        - "No — works fully offline"
+        - "Yes, but it should degrade gracefully offline"
+        - "Not sure"
+    validations:
+      required: true
+
+  - type: textarea
+    id: currencies
+    attributes:
+      label: How should USD and ZiG behave here?
+      description: The two ledgers are never converted or summed. If your idea touches both currencies, say how they should stay separate.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before submitting
+      options:
+        - label: I checked the roadmap and existing issues.
+          required: true
+      # no other boxes

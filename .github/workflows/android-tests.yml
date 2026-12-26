@@ -1,0 +1,81 @@
+name: Android unit tests
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/android-tests.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/android-tests.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: Unit tests (JVM + Robolectric)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # The app builds without any secrets: offline-only mode is the default.
+      # .env is optional and .env.example is committed, so no keys are injected here.
+      - name: Run unit tests
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest --stacktrace --console=plain 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+
+      # The Actions log blob store is not reachable from every environment (sandboxes,
+      # restricted networks), so also surface the real errors as annotations, which are
+      # readable over the GitHub API.
+      - name: Explain failure (annotations)
+        if: failure()
+        run: |
+          # Emit each failing test/task line plus the exception block that follows it.
+          grep -nE '(FAILED$|What went wrong|^e: |error:)' "$RUNNER_TEMP/gradle.log" \
+            | head -20 \
+            | cut -d: -f1 \
+            | while read -r lineno; do
+                sed -n "${lineno},$((lineno + 6))p" "$RUNNER_TEMP/gradle.log" | while IFS= read -r line; do
+                  echo "::error::${line}"
+                done
+              done
+          # Exception type lines anywhere in the log (message text follows on the same line).
+          grep -nE '(Exception|Caused by|AssertionError|UnsatisfiedLinkError|IllegalStateException)' "$RUNNER_TEMP/gradle.log" \
+            | head -12 \
+            | while IFS= read -r line; do echo "::error::${line}"; done
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-reports
+          path: |
+            app/build/reports/tests/
+            app/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
