@@ -4,6 +4,35 @@ All notable changes to Tuckshop Books are recorded here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the project uses
 `MAJOR.MINOR.PATCH` and `versionCode` in `app/build.gradle.kts`.
 
+## [Unreleased]
+
+Documentation and repository presentation only — no application code, no schema
+change, no behaviour change.
+
+### Added
+
+- `docs/` documentation set: [`README.md`](docs/README.md) (index),
+  [`architecture.md`](docs/architecture.md) (layers, write path, threading, storage,
+  decisions and their cost), [`money-rules.md`](docs/money-rules.md) (every formula,
+  with the reasoning), [`data-model.md`](docs/data-model.md) (tables, relationships,
+  invariants).
+- [`ROADMAP.md`](ROADMAP.md) — shipped/next/later/not-planned, including the gaps the
+  1.1.0 release notes admitted to.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md) (explicit threat
+  model, including what the PIN does *not* protect),
+  [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
+- GitHub issue forms for bugs and feature requests, a pull-request template with a
+  "how it was verified" checklist, and `.editorconfig`.
+
+### Changed
+
+- `README.md` rewritten: motivation, feature and screen tables, verified build/test
+  commands, repository layout, architecture summary, release procedure, licence
+  status. Uses only artwork already bundled in the app; no screenshots exist yet and
+  the README says so.
+- Corrected the 1.1.0 entry: 21 new tests, 34 in total across five suites (the
+  earlier wording said 19).
+
 ## [1.1.0] — 2026-12-26
 
 Security, data-safety and developer-experience hardening of the shipping Android
@@ -49,7 +78,7 @@ unchanged, so upgrading in place loses nothing).
 - `PinAttemptPolicy` — pure, unit-tested lockout arithmetic.
 - Tests: `PinAttemptPolicyTest`, `AppPreferencesTest`, `DatabaseSchemaTest`, plus
   six cases in `TuckshopRepositoryTest` (change handling, reversal rules, backup
-  preview). 19 tests in total across five suites.
+  preview). 21 new tests; 34 in total across five suites.
 - `DatabaseSchemaTest` guards the shipped schema: expected tables exist, foreign
   keys are enforced, money columns are integers.
 - Room `exportSchema = true` with a KSP `schemaLocation` and `app/schemas/README.md`
@@ -69,8 +98,9 @@ unchanged, so upgrading in place loses nothing).
 
 ### Verification
 
-- **Unit tests: green on CI** — `./gradlew :app:testDebugUnitTest`, 34 tests across
-  five suites, on the code commit `32ab932`; the tagged commit adds this changelog
+- **Unit tests: green on CI** — `./gradlew :app:testDebugUnitTest`, 34 tests
+  (12 of them in `TuckshopRepositoryTest`) across five suites, on the code commit
+  `32ab932`; the tagged commit adds this changelog
   and the plan note only, no code. Run: (https://github.com/jakenikea-svg/Tuckshop-Books-/actions/runs/51969371445).
 - The first CI run caught a defect the static checks could not: an
   expression-bodied test returned `assertThrows()`'s value instead of `Unit`, so

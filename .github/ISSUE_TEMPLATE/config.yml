@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/jakenikea-svg/Tuckshop-Books-/blob/main/SECURITY.md
+    about: Please read this first — do not post exploit details in a public issue.
+  - name: How the money is calculated
+    url: https://github.com/jakenikea-svg/Tuckshop-Books-/blob/main/docs/money-rules.md
+    about: Profit, change, debt, overdue and cash formulas, with the reasoning.
