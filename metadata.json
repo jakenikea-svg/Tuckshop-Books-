@@ -1,0 +1,6 @@
+{
+  "name": "Tuckshop Books",
+  "description": "Offline-first bookkeeping, dual-currency USD & ZiG sales, credit ledger, stock management, expenses, and cash reconciliation for small tuckshops.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

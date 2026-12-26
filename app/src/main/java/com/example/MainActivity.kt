@@ -1,0 +1,90 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ui.navigation.MainAppScaffold
+import com.example.ui.screens.PinLockScreen
+import com.example.ui.screens.SetupWizardScreen
+import com.example.ui.state.TuckshopViewModel
+import com.example.ui.theme.TuckshopTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val container = (application as TuckshopApp).container
+
+        setContent {
+            TuckshopTheme {
+                val viewModel: TuckshopViewModel = viewModel(
+                    factory = TuckshopViewModel.Factory(container.repository, container.preferences)
+                )
+                val bundle by viewModel.bundle.collectAsStateWithLifecycle()
+                val isUnlocked by viewModel.isUnlocked.collectAsStateWithLifecycle()
+
+                LaunchedEffect(bundle.isLoading, bundle.prefs.pinEnabled) {
+                    if (!bundle.isLoading && !bundle.prefs.pinEnabled) {
+                        viewModel.bypassLockWhenPinDisabled()
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    when {
+                        bundle.isLoading -> {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+
+                        bundle.shop == null -> {
+                            SetupWizardScreen(
+                                onComplete = { ownerName, phone, email, shopName, address, currency, usdCash, usdMobile, zigCash, zigMobile, addStarters ->
+                                    viewModel.setupShop(
+                                        ownerName = ownerName,
+                                        ownerPhone = phone,
+                                        ownerEmail = email,
+                                        shopName = shopName,
+                                        shopAddress = address,
+                                        defaultCurrency = currency,
+                                        openingUsdCashMinor = usdCash,
+                                        openingUsdMobileMinor = usdMobile,
+                                        openingZigCashMinor = zigCash,
+                                        openingZigMobileMinor = zigMobile,
+                                        addStarterProducts = addStarters
+                                    )
+                                }
+                            )
+                        }
+
+                        bundle.prefs.pinEnabled && !isUnlocked -> {
+                            PinLockScreen(
+                                shopName = bundle.shop?.name ?: "Tuckshop Books",
+                                onUnlock = { pin -> viewModel.unlockWithPin(pin) }
+                            )
+                        }
+
+                        else -> {
+                            MainAppScaffold(bundle = bundle, viewModel = viewModel)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
