@@ -237,17 +237,21 @@ class TuckshopRepositoryTest {
     }
 
     @Test
-    fun mobileMoneyCannotBeTenderedAboveTheTotal() = runBlocking {
-        val prod = repo.addProduct(shopId, "Milk", "Dairy", "Litre", CurrencyCode.USD, 80L, 150L, 10, 2)
+    fun mobileMoneyCannotBeTenderedAboveTheTotal() {
+        // Block body on purpose: an expression body ending in assertThrows() would return
+        // the expected exception, and JUnit 4 rejects non-void @Test methods.
+        runBlocking {
+            val prod = repo.addProduct(shopId, "Milk", "Dairy", "Litre", CurrencyCode.USD, 80L, 150L, 10, 2)
 
-        assertThrows(IllegalArgumentException::class.java) {
-            runBlocking {
-                repo.recordIndividualSale(
-                    shopId = shopId,
-                    currency = CurrencyCode.USD,
-                    lines = listOf(CartLine(prod, 1)),
-                    payment = CheckoutPaymentInput(cashPaidMinor = 0L, mobilePaidMinor = 500L, customerId = null)
-                )
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking {
+                    repo.recordIndividualSale(
+                        shopId = shopId,
+                        currency = CurrencyCode.USD,
+                        lines = listOf(CartLine(prod, 1)),
+                        payment = CheckoutPaymentInput(cashPaidMinor = 0L, mobilePaidMinor = 500L, customerId = null)
+                    )
+                }
             }
         }
     }
