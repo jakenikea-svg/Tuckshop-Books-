@@ -137,6 +137,31 @@ class SourceRulesTest {
     }
 
     @Test
+    fun allowsAnExpressionBodyThatChecksAFailureAndThenAsserts() {
+        // The shape that produced this rule's first false positive: assertThrows in the middle,
+        // a Unit-returning assertion last, so the method returns Unit and JUnit is happy.
+        val file = SourceFile(
+            path = "SomeTest.kt",
+            text = """
+                package a
+
+                class SomeTest {
+                    $atTest
+                    fun reversingTwiceIsRejected() = runBlocking {
+                        ${assertThrowsCall}IllegalStateException::class.java) {
+                            runBlocking { repo.reverse() }
+                        }
+                        // Stock is restored once, not twice.
+                        assertEquals(5, quantity)
+                    }
+                }
+            """.trimIndent()
+        )
+
+        assertEquals(emptyList<String>(), SourceRules.expressionBodiedTestsWithAssertThrows(listOf(file)))
+    }
+
+    @Test
     fun allowsABlockBodiedTestContainingAssertThrows() {
         val file = SourceFile(
             path = "SomeTest.kt",

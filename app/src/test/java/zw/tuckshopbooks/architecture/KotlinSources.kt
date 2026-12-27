@@ -69,9 +69,10 @@ object SourceRules {
 
                     if (isExpressionBody && name != null) {
                         val body = bodyFrom(text, equalsIndex)
-                        if (body != null && body.contains("assertThrows(")) {
-                            violations += "${file.path}: $name() is expression-bodied and contains " +
-                                "assertThrows — JUnit 4 will reject the whole class"
+                        val finalStatement = body?.let(::lastTopLevelStatement).orEmpty()
+                        if (finalStatement.startsWith("assertThrows")) {
+                            violations += "${file.path}: $name() is expression-bodied and returns " +
+                                "assertThrows' Throwable — JUnit 4 will reject the whole class"
                         }
                     }
                 }
@@ -80,6 +81,26 @@ object SourceRules {
         }
 
         return violations
+    }
+
+    /**
+     * The last statement at brace depth zero inside [body], or empty when there is none.
+     *
+     * Only the *final* expression decides the method's return type, so `runBlocking { ...
+     * assertThrows(...) ...; assertEquals(...) }` is fine and must not be flagged.
+     */
+    private fun lastTopLevelStatement(body: String): String {
+        var depth = 0
+        var statementStart = 0
+        body.forEachIndexed { index, character ->
+            when (character) {
+                '{' -> depth++
+                '}' -> depth--
+                ';' -> if (depth == 0) statementStart = index + 1
+                '\n' -> if (depth == 0) statementStart = index + 1
+            }
+        }
+        return body.substring(statementStart).trim()
     }
 
     private fun bodyFrom(text: String, from: Int): String? {
