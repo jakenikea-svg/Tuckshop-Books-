@@ -43,6 +43,63 @@ object SourceRules {
                 .map { import -> "${file.path}: imports $import" }
         }
 
+    /**
+     * Expression-bodied `@Test` methods that contain `assertThrows(...)`.
+     *
+     * Such a method returns the `Throwable` instead of `Unit`, and JUnit 4 responds by
+     * rejecting the entire class (`InvalidTestClassError`) — every test in the file silently
+     * stops running. This repository shipped that defect in 1.1.0 and wrote it twice more
+     * during the 2.0 rewrite, so it is now a rule rather than a paragraph in CONTRIBUTING.
+     */
+    fun expressionBodiedTestsWithAssertThrows(files: List<SourceFile>): List<String> {
+        val violations = mutableListOf<String>()
+
+        files.forEach { file ->
+            val text = file.text
+            var testIndex = text.indexOf("@Test")
+            while (testIndex >= 0) {
+                val nextTest = text.indexOf("@Test", testIndex + 5)
+                val funIndex = text.indexOf("fun ", testIndex)
+                if (funIndex > 0 && (nextTest < 0 || funIndex < nextTest)) {
+                    val name = Regex("fun\\s+(\\w+)").find(text.substring(funIndex))?.groupValues?.get(1)
+                    val equalsIndex = text.indexOf('=', funIndex)
+                    val braceIndex = text.indexOf('{', funIndex)
+                    val isExpressionBody = equalsIndex > 0 &&
+                        (braceIndex < 0 || equalsIndex < braceIndex)
+
+                    if (isExpressionBody && name != null) {
+                        val body = bodyFrom(text, equalsIndex)
+                        if (body != null && body.contains("assertThrows(")) {
+                            violations += "${file.path}: $name() is expression-bodied and contains " +
+                                "assertThrows — JUnit 4 will reject the whole class"
+                        }
+                    }
+                }
+                testIndex = text.indexOf("@Test", testIndex + 5)
+            }
+        }
+
+        return violations
+    }
+
+    private fun bodyFrom(text: String, from: Int): String? {
+        val open = text.indexOf('{', from)
+        if (open < 0) return null
+        var depth = 0
+        var index = open
+        while (index < text.length) {
+            when (text[index]) {
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) return text.substring(open + 1, index)
+                }
+            }
+            index++
+        }
+        return null
+    }
+
     /** Files longer than [maxLines]. */
     fun oversized(files: List<SourceFile>, maxLines: Int): List<String> =
         files.filter { it.lineCount > maxLines }
@@ -70,8 +127,19 @@ object KotlinSources {
             )
     }
 
+    /** Test sources, same conventions as [under]. */
+    fun testSources(): List<SourceFile> = sourcesUnder(
+        candidates = listOf("src/test/java/zw/tuckshopbooks", "app/src/test/java/zw/tuckshopbooks"),
+        label = "test"
+    )
+
     fun under(): List<SourceFile> {
-        val base = root()
+        return sourcesUnder(candidateRoots, "main")
+    }
+
+    private fun sourcesUnder(candidates: List<String>, label: String): List<SourceFile> {
+        val base = candidates.map(::File).firstOrNull { it.isDirectory }
+            ?: error("Cannot find the $label source root. Tried: ${candidates.joinToString()}")
         return base.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
             .map { file -> SourceFile(file.relativeTo(base).invariantSeparatorsPath, file.readText()) }

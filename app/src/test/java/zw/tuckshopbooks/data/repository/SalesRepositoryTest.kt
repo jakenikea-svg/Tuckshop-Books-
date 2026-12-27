@@ -135,11 +135,16 @@ class SalesRepositoryTest {
     }
 
     @Test
-    fun refusesToSellAZigProductInAUsdSale() = runBlocking {
-        insert(product("soap", priceMinor = 1900, costMinor = 1400, quantity = 5, currency = CurrencyCode.ZIG))
+    fun refusesToSellAZigProductInAUsdSale() {
+        // Block body: expression-bodied tests ending in assertThrows return the Throwable and
+        // JUnit 4 rejects the whole class. Third occurrence in this repo — now linted by
+        // ArchitectureRulesTest so it cannot happen again.
+        runBlocking {
+            insert(product("soap", priceMinor = 1900, costMinor = 1400, quantity = 5, currency = CurrencyCode.ZIG))
 
-        assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { sell(listOf(BasketLine("soap", 1)), cash = 1900) }
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking { sell(listOf(BasketLine("soap", 1)), cash = 1900) }
+            }
         }
     }
 

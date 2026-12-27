@@ -68,6 +68,16 @@ class ArchitectureRulesTest {
     }
 
     @Test
+    fun noTestIsExpressionBodiedWhenItContainsAssertThrows() {
+        // JUnit 4 rejects the whole class when a @Test returns a Throwable, so every test in
+        // the file silently stops running. Shipped once in 1.1.0; written twice more during
+        // the 2.0 rewrite; now impossible to merge without failing here.
+        val violations = SourceRules.expressionBodiedTestsWithAssertThrows(KotlinSources.testSources())
+
+        assertEquals(emptyList<String>(), violations)
+    }
+
+    @Test
     fun moneyLayerImportsNoAndroid() {
         val violations = SourceRules.forbiddenImports(
             files = sources,

@@ -1,6 +1,7 @@
 package zw.tuckshopbooks.architecture
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -84,6 +85,66 @@ class SourceRulesTest {
             listOf("androidx.room.RoomDatabase", "kotlinx.coroutines.flow.Flow"),
             file.imports
         )
+    }
+
+    @Test
+    fun flagsAnExpressionBodiedTestThatEndsInAssertThrows() {
+        val file = SourceFile(
+            path = "SomeTest.kt",
+            text = """
+                package a
+
+                class SomeTest {
+                    @Test
+                    fun refusesBadInput() = runBlocking {
+                        assertThrows(IllegalArgumentException::class.java) { thing() }
+                    }
+                }
+            """.trimIndent()
+        )
+
+        val violations = SourceRules.expressionBodiedTestsWithAssertThrows(listOf(file))
+
+        assertEquals(1, violations.size)
+        assertTrue(violations.first(), violations.first().contains("refusesBadInput"))
+    }
+
+    @Test
+    fun allowsAnExpressionBodiedTestThatReturnsUnit() {
+        val file = SourceFile(
+            path = "SomeTest.kt",
+            text = """
+                package a
+
+                class SomeTest {
+                    @Test
+                    fun addsUp() = runBlocking {
+                        assertEquals(2, 1 + 1)
+                    }
+                }
+            """.trimIndent()
+        )
+
+        assertEquals(emptyList<String>(), SourceRules.expressionBodiedTestsWithAssertThrows(listOf(file)))
+    }
+
+    @Test
+    fun allowsABlockBodiedTestContainingAssertThrows() {
+        val file = SourceFile(
+            path = "SomeTest.kt",
+            text = """
+                package a
+
+                class SomeTest {
+                    @Test
+                    fun refusesBadInput() {
+                        assertThrows(IllegalArgumentException::class.java) { thing() }
+                    }
+                }
+            """.trimIndent()
+        )
+
+        assertEquals(emptyList<String>(), SourceRules.expressionBodiedTestsWithAssertThrows(listOf(file)))
     }
 
     @Test
