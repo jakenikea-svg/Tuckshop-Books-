@@ -203,6 +203,15 @@ is enforced, not observed). 1.1.0's `FinancialEngineTest` (8 cases) is supersede
 - [x] one fixture bug of mine: the restore test renamed a shop name that seed() had overridden
 - [ ] prefs repository (the 1.1.0 `AppPreferences` still stands in for it)
 
+### Task 2.4 — report periods — **done**
+- [x] `PeriodMath` in `money/`: TODAY since shop-local midnight, WEEK −6 days, MONTH −29,
+      ALL from the epoch; inclusive of today and of its own edges. Red 52151183751 (after a
+      flaky infra rerun) → green 52151696957 (`8ff2a35`).
+- [x] a test pins that 00:30 in Harare is not treated as the previous day, which a UTC
+      implementation gets wrong; Zimbabwe has no DST, so local midnight is unambiguous.
+- [x] CI now caches Robolectric's `android-all` jars — the flaky `MavenArtifactFetcher`
+      failure wasted three runs.
+
 ## Phase 3 — design system components
 
 Each component: failing Compose test (Robolectric) → implementation → commit.
