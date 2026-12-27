@@ -18,6 +18,9 @@ import zw.tuckshopbooks.data.db.entity.CashSessionEntity
 import zw.tuckshopbooks.data.db.entity.DebtPaymentEntity
 import zw.tuckshopbooks.data.db.entity.ExpenseEntity
 import zw.tuckshopbooks.data.db.entity.PaymentEntity
+import zw.tuckshopbooks.data.db.entity.SaleEntity
+import zw.tuckshopbooks.data.model.SaleMode
+import zw.tuckshopbooks.data.model.SaleStatus
 import zw.tuckshopbooks.data.model.ExpenseCategory
 import zw.tuckshopbooks.data.model.PaymentMethod
 import zw.tuckshopbooks.data.model.SessionStatus
@@ -57,7 +60,29 @@ class CashRepositoryTest {
     private suspend fun openTill(openingMinor: Long = 1_000, currency: CurrencyCode = CurrencyCode.USD): CashSessionEntity =
         repository.openSession(shopId, userId, currency, PaymentMethod.CASH, money(openingMinor, currency))
 
-    private suspend fun putMoneyInTheTin(saleId: String, amountMinor: Long, method: PaymentMethod = PaymentMethod.CASH) {
+    /** Payments have a foreign key to their sale, so the sale has to exist first. */
+    private suspend fun putMoneyInTheTin(
+        saleId: String,
+        amountMinor: Long,
+        method: PaymentMethod = PaymentMethod.CASH
+    ) {
+        if (db.ledgerDao().saleById(saleId) == null) {
+            db.ledgerDao().insertSale(
+                SaleEntity(
+                    id = saleId,
+                    shopId = shopId,
+                    sessionId = "session-1",
+                    saleNumber = "S-$saleId",
+                    saleMode = SaleMode.INDIVIDUAL.name,
+                    currency = CurrencyCode.USD.code,
+                    subtotalMinor = amountMinor,
+                    discountMinor = 0,
+                    totalMinor = amountMinor,
+                    status = SaleStatus.COMPLETED.name,
+                    createdAt = now
+                )
+            )
+        }
         db.ledgerDao().insertPayments(
             listOf(
                 PaymentEntity(
