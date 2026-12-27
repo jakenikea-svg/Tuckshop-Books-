@@ -99,11 +99,20 @@ app/src/test/java/zw/tuckshopbooks/
 
 ## Phase 1 — money core
 
-### Task 1.1 — `Money`
-- [ ] failing tests: `of`/`parse` (`,`, `$`, `ZiG`, `HALF_UP`, negatives rejected), `plus`,
-      `minus`, `times`, formatting identical to 1.1.0 (`US$10.50`, `ZiG 100.00`, `-US$2.25`)
-- [ ] `plus`/`minus` across currencies throw `IllegalArgumentException` (the whole point)
-- [ ] commit `feat(money): Money value type`
+### Task 1.1 — `Money` — **done**
+
+- [x] `MoneyTest` written first: formatting identical to 1.1.0 (`US$10.50`, `ZiG 100.00`,
+      `-US$2.25`, `US$1,234,567.89`), parsing of `12.5` / `$12.50` / `1,250` / `ZiG 10`,
+      half-up rounding, garbage and negatives rejected, arithmetic, ordering
+- [x] first red run (52109408144) failed to **compile** — unresolved `isZero`,
+      `isNegative`, `unaryMinus`, `compareTo` — which proves nothing about behaviour, so
+      the placeholder was given the full API returning wrong answers
+- [x] second red run (52109589037) failed on `AssertionError`s — the right reason
+- [x] green (52109853649, `5027d69`): `money/Money.kt` + `money/CurrencyCode.kt`
+- [x] my own expectation was wrong and is corrected in the green commit: `1.005` rounds to
+      **101** cents, not 100
+- [x] decided (stated in the code) to use a `data class`, not a `value class`: Kotlin inline
+      classes hold one property, `Money` needs the amount and the currency
 
 ### Task 1.2 — engine port
 - [ ] port each formula in `docs/money-rules.md` as a failing test, then implement:
