@@ -91,16 +91,45 @@ object SourceRules {
      */
     private fun lastTopLevelStatement(body: String): String {
         var depth = 0
-        var statementStart = 0
-        body.forEachIndexed { index, character ->
+        val statements = mutableListOf<String>()
+        var current = StringBuilder()
+
+        body.forEach { character ->
             when (character) {
-                '{' -> depth++
-                '}' -> depth--
-                ';' -> if (depth == 0) statementStart = index + 1
-                '\n' -> if (depth == 0) statementStart = index + 1
+                '{' -> {
+                    depth++
+                    current.append(character)
+                }
+                '}' -> {
+                    depth--
+                    current.append(character)
+                }
+                '\n' -> {
+                    if (depth == 0) {
+                        statements += current.toString()
+                        current = StringBuilder()
+                    } else {
+                        current.append(character)
+                    }
+                }
+                ';' -> {
+                    if (depth == 0) {
+                        statements += current.toString()
+                        current = StringBuilder()
+                    } else {
+                        current.append(character)
+                    }
+                }
+                else -> current.append(character)
             }
         }
-        return body.substring(statementStart).trim()
+        statements += current.toString()
+
+        return statements
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("//") }
+            .lastOrNull()
+            .orEmpty()
     }
 
     private fun bodyFrom(text: String, from: Int): String? {
