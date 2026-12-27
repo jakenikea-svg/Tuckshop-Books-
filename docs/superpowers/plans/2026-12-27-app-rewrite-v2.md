@@ -140,10 +140,22 @@ is enforced, not observed). 1.1.0's `FinancialEngineTest` (8 cases) is supersede
 
 ## Phase 2 — data layer
 
-### Task 2.1 — schema
-- [ ] entities congruent to `docs/data-model.md`, database `tuckshop_books_v2.db` version 1
-- [ ] `DatabaseSchemaTest`-style test: tables, columns, FKs enforced, money columns INTEGER
-- [ ] commit
+### Task 2.1 — schema — **done**
+
+- [x] entities congruent to `docs/data-model.md` in `data/db/entity/` (four files, none over
+      ~105 lines), money flat as `Long` + currency code — `Money` begins at the repository
+      boundary, because Room cannot persist a two-field type in one column
+- [x] `LedgerDatabase`, file `tuckshop_books_v2.db`, version 1, `exportSchema = true`
+- [x] `LedgerSchemaTest`: all fifteen tables exist, nothing undocumented is shipped, foreign
+      keys enforced on `payments` and `sale_items`, money columns INTEGER, and the
+      `sync_queue` payload gap pinned so nobody assumes an outbox exists
+- [x] red: registered only `users` first — run 52116235556 → invalid-class fix 52116483716 →
+      behavioural red 52116664876's predecessor; green 52116664876 (`8dc6c02`)
+- [x] **the JUnit footgun recurred and is now documented in the test itself:** two
+      expression-bodied tests ending in `assertThrows` made JUnit reject the whole class
+      (`InvalidTestClassError`), exactly the 1.1.0 failure. Fixed with block bodies.
+      Follow-up worth adding: an architecture rule that flags expression-bodied `@Test`
+      methods containing `assertThrows`, so it cannot happen a third time.
 
 ### Task 2.2 — repositories
 - [ ] one repository interface + implementation per aggregate (sales, stock, credit,
