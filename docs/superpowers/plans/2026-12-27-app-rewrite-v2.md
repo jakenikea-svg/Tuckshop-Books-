@@ -50,24 +50,28 @@ app/src/test/java/zw/tuckshopbooks/
 
 ## Phase 0 — scaffold
 
-### Task 0.1 — package move `com.example` → `zw.tuckshopbooks`
+### Task 0.1 — package move `com.example` → `zw.tuckshopbooks` — **done**
 
-- [ ] `git mv app/src/main/java/com/example app/src/main/java/zw/tuckshopbooks` (mkdir parents)
-- [ ] rewrite `package`/`import com.example` → `zw.tuckshopbooks` in every `.kt` (main, test, androidTest)
-- [ ] `namespace = "zw.tuckshopbooks"` in `app/build.gradle.kts`; **leave `applicationId` alone** so 1.1.0 installs can upgrade in place
-- [ ] update README "repository layout" and `docs/plans/2026-12-26-app-hardening.md` references
-- [ ] `gh workflow run android-tests.yml` → expect 34 tests still green (nothing else changed)
-- [ ] commit `refactor: move to zw.tuckshopbooks`
+- [x] `git mv app/src/main/java/com/example app/src/main/java/zw/tuckshopbooks` (mkdir parents)
+- [x] rewrite `package`/`import com.example` → `zw.tuckshopbooks` in every `.kt` (main, test, androidTest)
+- [x] `namespace = "zw.tuckshopbooks"` in `app/build.gradle.kts`; **leave `applicationId` alone** so 1.1.0 installs can upgrade in place
+- [x] update README "repository layout" and `docs/plans/2026-12-26-app-hardening.md` references
+- [x] CI green on `b255532` (run 52099648356), 34 tests, nothing but paths changed
+- [x] commit `refactor: move to zw.tuckshopbooks`
 
 ### Task 0.2 — architecture tests (the boundary is only real if CI enforces it)
 
-Test file `app/src/test/java/zw/tuckshopbooks/architecture/ImportBoundaryTest.kt`:
-- [ ] failing test: every `.kt` under `money/` contains no `android.` / `androidx.compose`
-- [ ] failing test: no `.kt` under `feature/` imports `data.dao` or `data.db`
-- [ ] failing test: no `.kt` under `designsystem/` imports `data`
-- [ ] failing test: no `.kt` file exceeds 400 lines
-- [ ] run → these fail on today's tree (expected: `ui/` violations, 1,206-line repository)
-- [ ] commit the tests red, with the failure list in the commit message
+- [x] detector tested with fixtures: `SourceRulesTest` (forbidden import found, other
+      packages ignored, `androidx` not mistaken for `android`, line limit enforced)
+- [x] live rules: `ArchitectureRulesTest` — money/ imports no `android.*`/`androidx.*`,
+      designsystem/ imports no `data`, feature/ imports no DAOs or Room, no file over 400
+      lines except the twelve 1.1.0 files in `legacyOversizedFiles`
+- [x] the legacy list cannot rot: a listed file that disappears fails the build until the
+      entry is removed
+- [x] CI green on `6120ade` (run 52100445230) — 40 tests
+- Deviation from the plan, stated out loud: the red-first version would have left CI red
+  for the whole rewrite. The detector is TDD'd against fixtures; the tree rules apply to
+  new packages only and fail on any new violation immediately.
 
 ### Task 0.3 — design tokens
 
