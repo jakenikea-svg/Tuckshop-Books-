@@ -16,7 +16,9 @@ import zw.tuckshopbooks.data.db.entity.SaleItemEntity
 import zw.tuckshopbooks.data.db.entity.StockCountEntity
 import zw.tuckshopbooks.data.db.entity.StockMovementEntity
 import zw.tuckshopbooks.data.db.entity.StockSessionEntity
+import zw.tuckshopbooks.data.db.entity.ShopEntity
 import zw.tuckshopbooks.data.db.entity.SyncQueueEntity
+import zw.tuckshopbooks.data.db.entity.UserEntity
 
 /**
  * Queries used by the 2.0 repositories.
@@ -145,6 +147,74 @@ interface LedgerDao {
 
     @Query("SELECT * FROM stock_movements WHERE shopId = :shopId ORDER BY createdAt")
     suspend fun stockMovements(shopId: String): List<StockMovementEntity>
+
+    // Backup ---------------------------------------------------------------------------
+
+    @Insert
+    suspend fun insertUser(user: UserEntity)
+
+    @Insert
+    suspend fun insertShop(shop: ShopEntity)
+
+    @Query("SELECT * FROM shops WHERE id = :id")
+    suspend fun shopById(id: String): ShopEntity?
+
+    @Query("SELECT * FROM users LIMIT 1")
+    suspend fun primaryUser(): UserEntity?
+
+    @Insert
+    suspend fun insertProducts(products: List<ProductEntity>)
+
+    @Insert
+    suspend fun insertCustomers(customers: List<CustomerEntity>)
+
+    @Insert
+    suspend fun insertStockSessions(sessions: List<StockSessionEntity>)
+
+    @Query("SELECT * FROM stock_sessions WHERE shopId = :shopId ORDER BY startedAt")
+    suspend fun stockSessions(shopId: String): List<StockSessionEntity>
+
+    @Query("SELECT * FROM stock_counts WHERE shopId = :shopId ORDER BY productName")
+    suspend fun stockCountsForShop(shopId: String): List<StockCountEntity>
+
+    @Query("SELECT * FROM sale_items WHERE saleId IN (SELECT id FROM sales WHERE shopId = :shopId)")
+    suspend fun saleItemsForShop(shopId: String): List<SaleItemEntity>
+
+    @Insert
+    suspend fun insertStockMovements(movements: List<StockMovementEntity>)
+
+    @Insert
+    suspend fun insertDebtPayments(payments: List<DebtPaymentEntity>)
+
+    @Insert
+    suspend fun insertExpenses(expenses: List<ExpenseEntity>)
+
+    @Insert
+    suspend fun insertCashSessions(sessions: List<CashSessionEntity>)
+
+    @Insert
+    suspend fun insertAuditLogs(logs: List<AuditLogEntity>)
+
+    @Insert
+    suspend fun insertSyncQueueRows(rows: List<SyncQueueEntity>)
+
+    // Backup clears, child tables first --------------------------------------------------
+
+    @Query("DELETE FROM sync_queue") suspend fun clearSyncQueue()
+    @Query("DELETE FROM audit_logs") suspend fun clearAuditLogs()
+    @Query("DELETE FROM cash_sessions") suspend fun clearCashSessions()
+    @Query("DELETE FROM stock_movements") suspend fun clearStockMovements()
+    @Query("DELETE FROM expenses") suspend fun clearExpenses()
+    @Query("DELETE FROM debt_payments") suspend fun clearDebtPayments()
+    @Query("DELETE FROM payments") suspend fun clearPayments()
+    @Query("DELETE FROM sale_items") suspend fun clearSaleItems()
+    @Query("DELETE FROM sales") suspend fun clearSales()
+    @Query("DELETE FROM stock_counts") suspend fun clearStockCounts()
+    @Query("DELETE FROM stock_sessions") suspend fun clearStockSessions()
+    @Query("DELETE FROM customers") suspend fun clearCustomers()
+    @Query("DELETE FROM products") suspend fun clearProducts()
+    @Query("DELETE FROM shops") suspend fun clearShops()
+    @Query("DELETE FROM users") suspend fun clearUsers()
 
     // Audit and sync -------------------------------------------------------------------
 
