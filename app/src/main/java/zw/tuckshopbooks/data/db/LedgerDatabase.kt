@@ -2,6 +2,7 @@ package zw.tuckshopbooks.data.db
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import zw.tuckshopbooks.data.db.dao.LedgerDao
 import zw.tuckshopbooks.data.db.entity.AuditLogEntity
 import zw.tuckshopbooks.data.db.entity.CashSessionEntity
 import zw.tuckshopbooks.data.db.entity.CustomerEntity
@@ -48,6 +49,8 @@ import zw.tuckshopbooks.data.db.entity.UserEntity
     exportSchema = true
 )
 abstract class LedgerDatabase : RoomDatabase() {
+
+    abstract fun ledgerDao(): LedgerDao
 
     companion object {
         const val FILE_NAME = "tuckshop_books_v2.db"
