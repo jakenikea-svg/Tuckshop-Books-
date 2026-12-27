@@ -135,19 +135,4 @@ internal class EstimateWriter(private val db: LedgerDatabase) {
         paymentMethod = method.name,
         createdAt = now
     )
-
-    private fun paymentRow(
-        shopId: String,
-        saleId: String,
-        amount: Money,
-        method: PaymentMethod,
-        now: Long
-    ) = PaymentEntity(
-        shopId = shopId,
-        saleId = saleId,
-        amountMinor = amount.minor,
-        currency = amount.currency.code,
-        paymentMethod = method.name,
-        createdAt = now
-    )
 }

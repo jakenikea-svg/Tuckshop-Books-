@@ -270,7 +270,9 @@ class StockRepositoryTest {
     }
 
     @Test
-    fun reconcilingRefusesMoreMoneyThanTheEstimate() {
+    fun reconcilingRefusesMobileMoneyBeyondTheEstimate() {
+        // Cash can be overpaid — that is change. Mobile money cannot: the owner has no way to
+        // hand change back through it, so the app must refuse instead of recording a fiction.
         runBlocking {
             insert("milk", quantity = 10, priceMinor = 100, costMinor = 60)
             val session = repository.startStockCount(shopId, userId)
@@ -283,11 +285,32 @@ class StockRepositoryTest {
                         shopId = shopId,
                         actorUserId = userId,
                         sessionId = session.id,
-                        usd = CountPayments(cash = money(900), mobile = money(0)),
+                        usd = CountPayments(cash = money(0), mobile = money(900)),
                         zig = CountPayments(cash = money(0, CurrencyCode.ZIG), mobile = money(0, CurrencyCode.ZIG))
                     )
                 }
             }
+        }
+    }
+
+    @Test
+    fun overpayingInCashIsChangeAndIsNeverBooked() {
+        runBlocking {
+            insert("milk", quantity = 10, priceMinor = 100, costMinor = 60)
+            val session = repository.startStockCount(shopId, userId)
+            val line = db.ledgerDao().stockCounts(session.id).first()
+            repository.updateCountLine(line, closingQuantity = 6, restockedQuantity = 0, wastedQuantity = 0)
+
+            val sale = repository.reconcileStockCount(
+                shopId = shopId,
+                actorUserId = userId,
+                sessionId = session.id,
+                usd = CountPayments(cash = money(900), mobile = money(0)),
+                zig = CountPayments(cash = money(0, CurrencyCode.ZIG), mobile = money(0, CurrencyCode.ZIG))
+            ).single()
+
+            assertEquals(400L, sale.totalMinor)
+            assertEquals(400L, db.ledgerDao().payments(sale.id).single().amountMinor)
         }
     }
 }
