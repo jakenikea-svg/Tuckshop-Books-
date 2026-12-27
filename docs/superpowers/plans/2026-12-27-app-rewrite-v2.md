@@ -219,6 +219,13 @@ Each component: failing Compose test (Robolectric) → implementation → commit
 `SecondaryButton`, `DangerButton`, `FormField`, `AmountField`, `EmptyState`,
 `VarianceRow`, `SectionCard`.
 
+- [x] `MoneyText`, `AwningHeader`, `EmptyState` — red 52158409720 → green 52158721464
+      (`e317bd3`), nine Compose cases. Compose testing under Robolectric works with no extra
+      config: `createComposeRule` + `ui-test-junit4` on `testImplementation` and
+      `ui-test-manifest` on `debugImplementation` were already in place.
+- [ ] `DualLedgerCard`, `CashTinRing`, `PrimaryButton`, `SecondaryButton`, `DangerButton`,
+      `FormField`, `AmountField`, `VarianceRow`, `SectionCard`
+
 ## Phase 4 — screens (dependency order)
 
 Per screen: `feature/<x>/<X>State.kt` (+ `Actions`), `<X>Screen.kt`, a Robolectric
