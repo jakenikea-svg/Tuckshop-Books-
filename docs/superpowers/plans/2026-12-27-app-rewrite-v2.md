@@ -114,13 +114,21 @@ app/src/test/java/zw/tuckshopbooks/
 - [x] decided (stated in the code) to use a `data class`, not a `value class`: Kotlin inline
       classes hold one property, `Money` needs the amount and the currency
 
-### Task 1.2 — engine port
-- [ ] port each formula in `docs/money-rules.md` as a failing test, then implement:
-      sale maths + change, estimated stock count, profit/COGS, debt + FIFO overdue, cash
-      reconciliation, reversal stock rules
-- [ ] seed from `FinancialEngineTest` (8 cases) and extend to cover the 1.1.0 fixes
-- [ ] delete `data/repository/FinancialEngine.kt` once nothing references it
-- [ ] commit per formula group (`feat(money): sale maths`, …)
+### Task 1.2 — engine port — **3 of 5 groups done**
+
+- [x] **Checkout maths** (§3): red 52113157583 → green 52113388305 (`d78d24b`,
+      `money/SaleMath.kt`) — change on an over-tender, split cash/mobile, credit
+      remainder, discount bounds, ZiG line refused in a USD basket
+- [x] **Stock-count estimates** (§4): red 52113678558 → green 52113911095 (`cbd292f`,
+      `money/StockCountMath.kt`) — clamped at zero, per-currency totals
+- [x] **Profit and COGS** (§5): same runs, `money/ProfitMath.kt` — snapshotted cost,
+      stock purchases reported but not deducted, estimated sales shown separately
+- [ ] **Debt and FIFO overdue** (§6) — next group, with the 14-day rule and repayment
+      allocation against the oldest unpaid sale
+- [ ] **Cash reconciliation** (§7) — expected closing, variance sign, four tills
+- [ ] **Reversal stock rules** (§8) — individual restores stock, estimated does not
+- [ ] delete `data/repository/FinancialEngine.kt` once the repository no longer calls it
+      (Phase 2), and remove its entry from `legacyOversizedFiles`
 
 ## Phase 2 — data layer
 
