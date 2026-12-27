@@ -15,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import zw.tuckshopbooks.data.db.LedgerDatabase
 import zw.tuckshopbooks.data.db.entity.ProductEntity
-import zw.tuckshopbooks.data.db.entity.SaleStatus
+import zw.tuckshopbooks.data.model.SaleStatus
 import zw.tuckshopbooks.money.CurrencyCode
 import zw.tuckshopbooks.money.Money
 
