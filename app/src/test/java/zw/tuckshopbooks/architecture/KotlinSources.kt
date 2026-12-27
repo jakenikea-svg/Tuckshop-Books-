@@ -90,11 +90,12 @@ object SourceRules {
      * assertThrows(...) ...; assertEquals(...) }` is fine and must not be flagged.
      */
     private fun lastTopLevelStatement(body: String): String {
+        val structural = stripStringLiterals(body)
         var depth = 0
         val statements = mutableListOf<String>()
         var current = StringBuilder()
 
-        body.forEach { character ->
+        structural.forEach { character ->
             when (character) {
                 '{' -> {
                     depth++
@@ -104,15 +105,7 @@ object SourceRules {
                     depth--
                     current.append(character)
                 }
-                '\n' -> {
-                    if (depth == 0) {
-                        statements += current.toString()
-                        current = StringBuilder()
-                    } else {
-                        current.append(character)
-                    }
-                }
-                ';' -> {
+                '\n', ';' -> {
                     if (depth == 0) {
                         statements += current.toString()
                         current = StringBuilder()
@@ -132,13 +125,46 @@ object SourceRules {
             .orEmpty()
     }
 
+    /**
+     * [text] with the contents of string literals replaced by spaces, so braces and newlines
+     * inside them cannot be mistaken for code. Length and indices are preserved.
+     *
+     * This exists because a real test does `valid.replace("\"backupVersion\":1", ...)` — the
+     * opening brace in that string threw the brace counter off by one for the rest of the file.
+     */
+    private fun stripStringLiterals(text: String): String {
+        val output = StringBuilder(text.length)
+        var index = 0
+        var inString = false
+        while (index < text.length) {
+            val character = text[index]
+            if (!inString && character == '"') {
+                inString = true
+                output.append(' ')
+            } else if (inString && character == '\\' && index + 1 < text.length) {
+                output.append("  ")
+                index++
+            } else if (inString && character == '"') {
+                inString = false
+                output.append(' ')
+            } else if (inString && character != '\n') {
+                output.append(' ')
+            } else {
+                output.append(character)
+            }
+            index++
+        }
+        return output.toString()
+    }
+
     private fun bodyFrom(text: String, from: Int): String? {
-        val open = text.indexOf('{', from)
+        val structural = stripStringLiterals(text)
+        val open = structural.indexOf('{', from)
         if (open < 0) return null
         var depth = 0
         var index = open
-        while (index < text.length) {
-            when (text[index]) {
+        while (index < structural.length) {
+            when (structural[index]) {
                 '{' -> depth++
                 '}' -> {
                     depth--

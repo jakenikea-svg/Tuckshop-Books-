@@ -162,6 +162,32 @@ class SourceRulesTest {
     }
 
     @Test
+    fun ignoresBracesInsideStringLiterals() {
+        // A real test does valid.replace("\"backupVersion\":1", ...); the brace inside that
+        // string used to throw the brace counter off for the rest of the method, so a test that
+        // ends in assertNotNull looked like it ended in assertThrows.
+        val file = SourceFile(
+            path = "SomeTest.kt",
+            text = """
+                package a
+
+                class SomeTest {
+                    $atTest
+                    fun rejectsANewerBackup() = runBlocking {
+                        ${assertThrowsCall}IllegalStateException::class.java) {
+                            runBlocking { repo.inspect("{not json") }
+                        }
+                        val fromTheFuture = json.replace("backupVersion":1", "backupVersion":42")
+                        assertNotNull(shop)
+                    }
+                }
+            """.trimIndent()
+        )
+
+        assertEquals(emptyList<String>(), SourceRules.expressionBodiedTestsWithAssertThrows(listOf(file)))
+    }
+
+    @Test
     fun allowsABlockBodiedTestContainingAssertThrows() {
         val file = SourceFile(
             path = "SomeTest.kt",
