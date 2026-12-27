@@ -52,14 +52,26 @@ object SourceRules {
 /** Loading Kotlin sources from the module, whatever directory the test happens to run in. */
 object KotlinSources {
 
-    private val candidateRoots = listOf("src/main/java", "app/src/main/java")
+    /**
+     * Paths are relative to the *package* root, so a file's path reads like
+     * `ui/screens/SellScreen.kt` rather than `zw/tuckshopbooks/ui/screens/SellScreen.kt`.
+     */
+    private val candidateRoots = listOf(
+        "src/main/java/zw/tuckshopbooks",
+        "app/src/main/java/zw/tuckshopbooks"
+    )
 
-    fun root(): File =
-        candidateRoots.map(::File).firstOrNull { it.isDirectory }
-            ?: error("Cannot find the source root. Tried: ${candidateRoots.joinToString()}")
+    fun root(): File {
+        val workingDirectory = System.getProperty("user.dir")
+        return candidateRoots.map(::File).firstOrNull { it.isDirectory }
+            ?: error(
+                "Cannot find the package root (working directory: $workingDirectory). " +
+                    "Tried: ${candidateRoots.joinToString()}"
+            )
+    }
 
-    fun under(relativeRoot: String = "src/main/java"): List<SourceFile> {
-        val base = File(relativeRoot).takeIf { it.isDirectory } ?: root()
+    fun under(): List<SourceFile> {
+        val base = root()
         return base.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
             .map { file -> SourceFile(file.relativeTo(base).invariantSeparatorsPath, file.readText()) }
