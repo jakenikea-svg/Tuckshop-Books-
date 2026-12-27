@@ -32,6 +32,12 @@ object TuckshopColors {
 
     /** Negative money: losses, variances, reversals, destructive actions. */
     val LedgerRed = Color(0xFFA3232B)
+
+    /** Dark theme: green-tinted near-black behind everything. */
+    val DarkBackground = Color(0xFF000000)
+
+    /** Dark theme: one step lighter than the background, so cards lift without shadows. */
+    val DarkSurface = Color(0xFF000000)
 }
 
 /** 4pt scale. Screens use these four steps and no ad-hoc values. */

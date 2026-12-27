@@ -19,6 +19,8 @@ class TokensTest {
         assertEquals(Color(0xFFB4532A), TuckshopColors.AwningTerracotta)
         assertEquals(Color(0xFFF4B942), TuckshopColors.Maize)
         assertEquals(Color(0xFFA3232B), TuckshopColors.LedgerRed)
+        assertEquals(Color(0xFF0E1512), TuckshopColors.DarkBackground)
+        assertEquals(Color(0xFF16211C), TuckshopColors.DarkSurface)
     }
 
     @Test

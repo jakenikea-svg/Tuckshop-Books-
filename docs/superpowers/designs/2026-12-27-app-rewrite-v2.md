@@ -99,6 +99,9 @@ Grounded in the artwork already in the APK (the awning in
   terracotta `#B4532A`, maize `#F4B942`, ledger red `#A3232B`; dark theme is
   tonal, not inverted (surfaces lift with green-tinted neutrals). Colour carries
   meaning only for currency and money direction — never decoration alone.
+  Dark surfaces, decided after the design was first approved: background `#0E1512`,
+  surface `#16211C`, text `#FAF7F0`, and **maize `#F4B942` becomes the dark primary**
+  because `#0F5132` on a dark surface fails contrast for text and icons.
 - **Type.** The three typefaces already bundled: Space Grotesk for headings,
   Plus Jakarta Sans for body, JetBrains Mono (tabular figures) for **every**
   amount. `US$1,240.00` lines up in columns because of that, not because of
