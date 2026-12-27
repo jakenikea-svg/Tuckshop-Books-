@@ -228,7 +228,7 @@ class BackupRepositoryTest {
         runBlocking {
             seed(shopName = "Before", productName = "Milk")
             val incoming = repository.export(shopId)
-                .replace("KwaMemory Tuckshop", "After")
+                .replace("\"Before\"", "\"After\"")
                 .replace("\"Milk\"", "\"Bread\"")
 
             val restored = repository.restore(incoming) { }
