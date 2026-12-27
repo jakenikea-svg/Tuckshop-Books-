@@ -127,7 +127,9 @@ class CashRepository(
             ?: throw IllegalStateException(
                 "That till no longer exists. Open a new session from the cash screen."
             )
-        require(session.status == SessionStatus.OPEN.name) { "This till is already closed." }
+        // `check`, not `require`: this is the state of the books, not a bad argument, and the
+        // screen shows an IllegalStateException as "someone already closed this till".
+        check(session.status == SessionStatus.OPEN.name) { "This till is already closed." }
 
         val balance = balance(shopId, session, counted)
         val closed = session.copy(
