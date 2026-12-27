@@ -9,10 +9,10 @@ import zw.tuckshopbooks.data.db.entity.StockMovementEntity
 import zw.tuckshopbooks.data.db.entity.StockSessionEntity
 import zw.tuckshopbooks.data.db.entity.SyncQueueEntity
 import zw.tuckshopbooks.data.model.SaleMode
-import zw.tuckshopbooks.data.model.SaleStatus
 import zw.tuckshopbooks.data.model.SessionStatus
 import zw.tuckshopbooks.data.model.StockMovementType
 import zw.tuckshopbooks.money.CurrencyCode
+import zw.tuckshopbooks.money.Money
 import zw.tuckshopbooks.money.StockCountMath
 
 /** What the owner took for one currency when closing a stock count. */
