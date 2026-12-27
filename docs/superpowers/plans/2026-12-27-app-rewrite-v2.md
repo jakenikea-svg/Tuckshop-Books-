@@ -73,15 +73,21 @@ app/src/test/java/zw/tuckshopbooks/
   for the whole rewrite. The detector is TDD'd against fixtures; the tree rules apply to
   new packages only and fail on any new violation immediately.
 
-### Task 0.3 — design tokens
+### Task 0.3 — design tokens — **mostly done, typography deferred**
 
-Files `designsystem/Tokens.kt`, `designsystem/Type.kt`:
-- [ ] failing test (`TokensTest`) asserting the values the design names: storefront green
-      `0xFF0F5132`, terracotta `0xFFB4532A`, maize `0xFFF4B942`, ink `0xFF141A17`, paper
-      `0xFFFAF7F0`, ledger red `0xFFA3232B`; spacing scale `4/8/16/24`; radii `12/20`;
-      minimum touch target `56.dp`
-- [ ] `TuckshopTheme` built on those tokens: light + dark, no elevation shadows
-- [ ] commit `feat(designsystem): tokens and theme`
+- [x] red first: `TokensTest` written against placeholder values, CI run 52107339748
+      failed on assertion mismatches (not a compile error), then green on 52107553396
+- [x] `designsystem/Tokens.kt`: palette (storefront green `0xFF0F5132`, terracotta
+      `0xFFB4532A`, maize `0xFFF4B942`, ink `0xFF141A17`, paper `0xFFFAF7F0`, ledger red
+      `0xFFA3232B`), dark neutrals `0xFF0E1512`/`0xFF16211C`, spacing `4/8/16/24`, radii
+      `12/20`, touch target `56.dp`
+- [x] red first: `SchemeTest` (light = paper/ink + green actions; dark = maize primary,
+      lifted surfaces), CI run 52107794997 failed with `AssertionError`, then green on
+      52108014002 with `designsystem/Schemes.kt`
+- [x] design doc updated with the dark neutral values it had left open
+- [ ] **deferred to Phase 3:** `Type.kt` (the three bundled fonts, tabular money style)
+      and the `TuckshopTheme` composable. `FontFamily(Font(R.font.…))` needs Android
+      resources, so it is tested beside the components that use it, not here.
 
 ### Task 0.4 — shell
 
