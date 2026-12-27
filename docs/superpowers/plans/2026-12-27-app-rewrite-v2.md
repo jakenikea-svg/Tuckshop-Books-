@@ -169,6 +169,13 @@ is enforced, not observed). 1.1.0's `FinancialEngineTest` (8 cases) is supersede
       to make the rule correct: `contains assertThrows` was too broad (the last statement decides
       the return type), a trailing newline hid the final statement, and braces inside string
       literals broke the brace counter. All three shapes are fixtures now.
+- [x] **stock** (`StockRepository`, `EstimateWriter`) — red 52121636237 → green 52122975909
+      (`2f0579c`). Ten cases: movement history, a shelf that cannot go below zero, blank
+      reasons falling back to the movement label, a restock during a count moving that count's
+      numbers, a count that never invents sales, one `E-####` estimate per currency, unallocated
+      credit refused, mobile beyond the total refused, cash change never booked.
+      Two of my own test errors surfaced here and were fixed as tests, not as code: I had
+      "refused" cash overpayment (which is change) and declared a ZiG cash amount in dollars.
 - [ ] port `TuckshopRepositoryTest` (12 cases) one aggregate at a time, failing first
 - [ ] commit per aggregate
 
