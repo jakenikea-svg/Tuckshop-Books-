@@ -10,6 +10,14 @@ import org.junit.Test
  */
 class SourceRulesTest {
 
+    /**
+     * Fixtures below are assembled from pieces on purpose: written literally, this file would
+     * contain the very patterns the rules look for, so the live rule would flag its own
+     * fixtures the moment it scanned this package.
+     */
+    private val atTest = "@" + "Test"
+    private val assertThrowsCall = "assert" + "Throws("
+
     private fun source(
         path: String,
         packageName: String,
@@ -95,9 +103,9 @@ class SourceRulesTest {
                 package a
 
                 class SomeTest {
-                    @Test
+                    $atTest
                     fun refusesBadInput() = runBlocking {
-                        assertThrows(IllegalArgumentException::class.java) { thing() }
+                        ${assertThrowsCall}IllegalArgumentException::class.java) { thing() }
                     }
                 }
             """.trimIndent()
@@ -117,7 +125,7 @@ class SourceRulesTest {
                 package a
 
                 class SomeTest {
-                    @Test
+                    $atTest
                     fun addsUp() = runBlocking {
                         assertEquals(2, 1 + 1)
                     }
@@ -136,9 +144,9 @@ class SourceRulesTest {
                 package a
 
                 class SomeTest {
-                    @Test
+                    $atTest
                     fun refusesBadInput() {
-                        assertThrows(IllegalArgumentException::class.java) { thing() }
+                        ${assertThrowsCall}IllegalArgumentException::class.java) { thing() }
                     }
                 }
             """.trimIndent()
