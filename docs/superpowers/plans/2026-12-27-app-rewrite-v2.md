@@ -176,8 +176,20 @@ is enforced, not observed). 1.1.0's `FinancialEngineTest` (8 cases) is supersede
       credit refused, mobile beyond the total refused, cash change never booked.
       Two of my own test errors surfaced here and were fixed as tests, not as code: I had
       "refused" cash overpayment (which is change) and declared a ZiG cash amount in dollars.
+- [x] **credit** (`CreditRepository`) — red 52135336957 → green 52135963852 (`fe10250`).
+      One currency per balance, paid-at-the-till subtracted before anything is owed, repayments
+      pooled oldest-first, overpayment refused unless the owner overrides (and the override is
+      written into the note), fourteen-day overdue edge. One of my fixtures had used a guessed
+      customer id instead of the one the database generated; the test now takes the real id.
+- [x] **expenses + cash** (`ExpenseRepository`, `CashRepository`) — red 52136275730 → green
+      52136897383 (`1cfa075`). Expenses keep their currency and fall back to the category
+      label; the till counts only its own currency and account since it opened, mobile money
+      never lands in the cash tin, closing records expected/counted/variance and carries the
+      count into the next session. Both aggregates landed in one cycle (separate files, both
+      placeholders at the red), which is the one departure from "commit per aggregate".
+      `require` vs `check` cost a run: a closed till is state, so it is `check`.
 - [ ] port `TuckshopRepositoryTest` (12 cases) one aggregate at a time, failing first
-- [ ] commit per aggregate
+- [ ] **remaining:** backup, prefs
 
 ### Task 2.3 — backup
 - [ ] import `backupVersion: 1` (1.1.0 files) and export `backupVersion: 2`
