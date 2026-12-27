@@ -47,6 +47,10 @@ quietly.
 
 ## Environment limits (know these before planning)
 
+- Run `python3 tools/preflight.py` **before every push**. It catches, in under a second,
+  the two mistakes that cost this project five CI runs: an import of a project symbol that
+  does not exist, and the same `fun` declared twice inside one class. It cannot catch a
+  *missing* import, so read the diff for names a scripted edit may have orphaned.
 - The authoring sandbox has **no JDK, no Android SDK, no Gradle cache** and cannot
   reach `dl.google.com`, so nothing can be compiled, tested or installed locally.
   The only real verification available is GitHub Actions

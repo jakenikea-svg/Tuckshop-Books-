@@ -5,6 +5,8 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import zw.tuckshopbooks.data.db.entity.AuditLogEntity
+import zw.tuckshopbooks.data.db.entity.CustomerEntity
+import zw.tuckshopbooks.data.db.entity.DebtPaymentEntity
 import zw.tuckshopbooks.data.db.entity.PaymentEntity
 import zw.tuckshopbooks.data.db.entity.ProductEntity
 import zw.tuckshopbooks.data.db.entity.SaleEntity
@@ -91,6 +93,26 @@ interface LedgerDao {
 
     @Query("SELECT * FROM payments WHERE saleId = :saleId")
     suspend fun payments(saleId: String): List<PaymentEntity>
+
+    @Query("SELECT * FROM payments WHERE shopId = :shopId")
+    suspend fun shopPayments(shopId: String): List<PaymentEntity>
+
+    // Customers and credit -------------------------------------------------------------
+
+    @Insert
+    suspend fun insertCustomer(customer: CustomerEntity)
+
+    @Query("SELECT * FROM customers WHERE id = :id")
+    suspend fun customerById(id: String): CustomerEntity?
+
+    @Query("SELECT * FROM customers WHERE shopId = :shopId ORDER BY name")
+    suspend fun customers(shopId: String): List<CustomerEntity>
+
+    @Insert
+    suspend fun insertDebtPayment(payment: DebtPaymentEntity)
+
+    @Query("SELECT * FROM debt_payments WHERE shopId = :shopId ORDER BY createdAt")
+    suspend fun debtPayments(shopId: String): List<DebtPaymentEntity>
 
     // Stock ----------------------------------------------------------------------------
 
