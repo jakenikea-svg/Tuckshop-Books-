@@ -1,0 +1,155 @@
+# Tuckshop Books 2.0 Rewrite — Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: use `superpowers:executing-plans` (or
+> `superpowers:subagent-driven-development`) to implement this plan task by task.
+> Steps use checkbox (`- [ ]`) syntax for tracking. A task is done only when its box
+> is ticked **and** the CI run for its commit is green — this repo cannot compile
+> locally.
+
+**Goal:** replace `app/` with a rewritten 2.0 that reaches parity with 1.1.0, on a new
+package (`zw.tuckshopbooks`), a `Money` value type, per-screen state holders, and a
+design system of its own.
+
+**Design:** [`../designs/2026-12-27-app-rewrite-v2.md`](../designs/2026-12-27-app-rewrite-v2.md)
+(approved 2026-12-27).
+
+**Specs that outrank this plan:** [`docs/money-rules.md`](../../money-rules.md),
+[`docs/data-model.md`](../../data-model.md), [`docs/architecture.md`](../../architecture.md).
+
+**Hard rules:** never commit to `main`; no production code without a failing test
+first; no completion claim without a fresh CI run; `money/` imports no Android.
+
+## Environment reality
+
+There is no JDK, Android SDK or Gradle in the authoring sandbox. Every verification is
+`gh workflow run android-tests.yml` (≈3–4 min) or the automatic push run. Failures are
+read through check-run **annotations**, never logs — the log blob store is unreachable
+here. Practical consequences:
+
+- Keep each commit small enough that a compile error is obvious from ~6 lines of
+  annotation.
+- Prefer mechanical changes (package moves, file splits) in their own commits, so a red
+  run has one plausible cause.
+- Never claim a screen "looks right". Only behaviour is verified, by tests.
+
+## File structure (target)
+
+```
+app/src/main/java/zw/tuckshopbooks/
+  TuckshopApp.kt              Application, container wiring
+  MainActivity.kt             single activity, sets content
+  money/                      Money.kt, CurrencyCode.kt, MoneyMath.kt, LedgerEngine.kt
+  data/                       entities/, dao/, db/, repository/, backup/, prefs/
+  designsystem/               Tokens.kt, Type.kt, components/*.kt
+  feature/home|sell|stock|stockcount|debts|ledger|expenses|cash|reports|
+          history|backup|settings|setup|lock/   Screen.kt + State.kt (+ Holder.kt)
+  app/                        TuckshopNavHost.kt, Routes.kt, LockGate.kt, Container.kt
+app/src/test/java/zw/tuckshopbooks/
+  money/*, data/*, feature/*, architecture/*
+```
+
+## Phase 0 — scaffold
+
+### Task 0.1 — package move `com.example` → `zw.tuckshopbooks`
+
+- [ ] `git mv app/src/main/java/com/example app/src/main/java/zw/tuckshopbooks` (mkdir parents)
+- [ ] rewrite `package`/`import com.example` → `zw.tuckshopbooks` in every `.kt` (main, test, androidTest)
+- [ ] `namespace = "zw.tuckshopbooks"` in `app/build.gradle.kts`; **leave `applicationId` alone** so 1.1.0 installs can upgrade in place
+- [ ] update README "repository layout" and `docs/plans/2026-12-26-app-hardening.md` references
+- [ ] `gh workflow run android-tests.yml` → expect 34 tests still green (nothing else changed)
+- [ ] commit `refactor: move to zw.tuckshopbooks`
+
+### Task 0.2 — architecture tests (the boundary is only real if CI enforces it)
+
+Test file `app/src/test/java/zw/tuckshopbooks/architecture/ImportBoundaryTest.kt`:
+- [ ] failing test: every `.kt` under `money/` contains no `android.` / `androidx.compose`
+- [ ] failing test: no `.kt` under `feature/` imports `data.dao` or `data.db`
+- [ ] failing test: no `.kt` under `designsystem/` imports `data`
+- [ ] failing test: no `.kt` file exceeds 400 lines
+- [ ] run → these fail on today's tree (expected: `ui/` violations, 1,206-line repository)
+- [ ] commit the tests red, with the failure list in the commit message
+
+### Task 0.3 — design tokens
+
+Files `designsystem/Tokens.kt`, `designsystem/Type.kt`:
+- [ ] failing test (`TokensTest`) asserting the values the design names: storefront green
+      `0xFF0F5132`, terracotta `0xFFB4532A`, maize `0xFFF4B942`, ink `0xFF141A17`, paper
+      `0xFFFAF7F0`, ledger red `0xFFA3232B`; spacing scale `4/8/16/24`; radii `12/20`;
+      minimum touch target `56.dp`
+- [ ] `TuckshopTheme` built on those tokens: light + dark, no elevation shadows
+- [ ] commit `feat(designsystem): tokens and theme`
+
+### Task 0.4 — shell
+
+- [ ] `Routes.kt` + `TuckshopNavHost.kt` with the five tabs (Home · Sell · Stock · Debts · More) and routes for every screen in the parity list
+- [ ] each `feature/<x>/<X>Screen.kt` starts as a typed placeholder taking `(state, actions)`
+- [ ] Robolectric Compose test: shell renders five tabs with the same labels as 1.1.0
+- [ ] old `ui/` still used by `MainActivity` until Phase 4, so the app keeps working
+- [ ] commit `feat(app): new shell beside the old one`
+
+## Phase 1 — money core
+
+### Task 1.1 — `Money`
+- [ ] failing tests: `of`/`parse` (`,`, `$`, `ZiG`, `HALF_UP`, negatives rejected), `plus`,
+      `minus`, `times`, formatting identical to 1.1.0 (`US$10.50`, `ZiG 100.00`, `-US$2.25`)
+- [ ] `plus`/`minus` across currencies throw `IllegalArgumentException` (the whole point)
+- [ ] commit `feat(money): Money value type`
+
+### Task 1.2 — engine port
+- [ ] port each formula in `docs/money-rules.md` as a failing test, then implement:
+      sale maths + change, estimated stock count, profit/COGS, debt + FIFO overdue, cash
+      reconciliation, reversal stock rules
+- [ ] seed from `FinancialEngineTest` (8 cases) and extend to cover the 1.1.0 fixes
+- [ ] delete `data/repository/FinancialEngine.kt` once nothing references it
+- [ ] commit per formula group (`feat(money): sale maths`, …)
+
+## Phase 2 — data layer
+
+### Task 2.1 — schema
+- [ ] entities congruent to `docs/data-model.md`, database `tuckshop_books_v2.db` version 1
+- [ ] `DatabaseSchemaTest`-style test: tables, columns, FKs enforced, money columns INTEGER
+- [ ] commit
+
+### Task 2.2 — repositories
+- [ ] one repository interface + implementation per aggregate (sales, stock, credit,
+      expenses, cash, backup, prefs), each writing inside `withTransaction` with an
+      audit row + sync row
+- [ ] port `TuckshopRepositoryTest` (12 cases) one aggregate at a time, failing first
+- [ ] commit per aggregate
+
+### Task 2.3 — backup
+- [ ] import `backupVersion: 1` (1.1.0 files) and export `backupVersion: 2`
+- [ ] tests: v1 file imports losslessly, corrupt/newer files rejected before the
+      destructive transaction, safety copy written first
+- [ ] commit
+
+## Phase 3 — design system components
+
+Each component: failing Compose test (Robolectric) → implementation → commit.
+`MoneyText`, `DualLedgerCard`, `AwningHeader`, `CashTinRing`, `PrimaryButton`,
+`SecondaryButton`, `DangerButton`, `FormField`, `AmountField`, `EmptyState`,
+`VarianceRow`, `SectionCard`.
+
+## Phase 4 — screens (dependency order)
+
+Per screen: `feature/<x>/<X>State.kt` (+ `Actions`), `<X>Screen.kt`, a Robolectric
+Compose test for the state contract, then delete the old screen file. Order: Setup →
+Lock → Home → Sell → Stock → StockCount → Debts → Ledger → Expenses → Cash → Reports →
+History → Backup → Settings. `MainActivity` switches to `TuckshopNavHost` when Home and
+Sell are done; the old `ui/` package is deleted when the last screen moves.
+
+## Phase 5 — parity and release
+
+- [ ] walk the 1.1.0 feature list (README "Features") against 2.0, one line each, and fix or record gaps
+- [ ] `docs/money-rules.md`, `docs/data-model.md`, `docs/architecture.md` updated to describe 2.0
+- [ ] `CHANGELOG.md` 2.0.0 entry including what was not verified
+- [ ] `versionCode 3`, `versionName "2.0.0"`, tag `v2.0.0`, release APK via the workflow
+- [ ] delete leftover 1.1.0 code paths, re-run architecture tests, green
+
+## Verification per task
+
+1. Write the test, run it, watch it fail for the stated reason.
+2. Implement the minimum.
+3. Run the suite; green.
+4. Commit; push; watch the CI run; read annotations if red.
+5. Tick the box only after step 4 is green.

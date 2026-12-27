@@ -120,7 +120,7 @@ KEYSTORE_PATH=/path/to/upload.jks STORE_PASSWORD=… KEY_PASSWORD=… \
 Run a single test class:
 
 ```bash
-./gradlew :app:testDebugUnitTest --tests "com.example.FinancialEngineTest"
+./gradlew :app:testDebugUnitTest --tests "zw.tuckshopbooks.FinancialEngineTest"
 ```
 
 Optional `.env` (copy `.env.example`) exists only for the AI Studio wrapper; nothing in
@@ -130,7 +130,7 @@ the app requires it.
 
 ```
 app/                          The Android app — build this
-  src/main/java/com/example/
+  src/main/java/zw/tuckshopbooks/
     data/local/               Room entities, DAO, database
     data/model/               Enums: CurrencyCode, PaymentMethod, SaleMode, categories
     data/prefs/               DataStore preferences, PIN hashing + lockout policy
