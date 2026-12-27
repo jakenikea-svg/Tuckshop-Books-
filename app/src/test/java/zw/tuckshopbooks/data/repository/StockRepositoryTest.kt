@@ -216,7 +216,7 @@ class StockRepositoryTest {
                 actorUserId = userId,
                 sessionId = session.id,
                 usd = CountPayments(cash = money(400), mobile = money(0)),
-                zig = CountPayments(cash = money(0), mobile = money(1000, CurrencyCode.ZIG))
+                zig = CountPayments(cash = money(0, CurrencyCode.ZIG), mobile = money(1000, CurrencyCode.ZIG))
             )
 
             assertEquals(2, sales.size)
