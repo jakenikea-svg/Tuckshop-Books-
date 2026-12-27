@@ -19,7 +19,14 @@ data class ProfitReport(
     val netProfit: Money
 )
 
-/** Placeholder: `ProfitMathTest` states section 5 of `docs/money-rules.md`. */
+/**
+ * Section 5 of `docs/money-rules.md`.
+ *
+ * Two rules do the work: COGS comes from the cost **snapshotted on the sold line**, so
+ * editing a product's cost later cannot rewrite last month's profit; and stock purchases
+ * are reported but **not deducted**, because their cost already arrives through COGS.
+ * Deducting both is how a profitable shop gets told it is losing money.
+ */
 object ProfitMath {
 
     fun report(
@@ -27,7 +34,33 @@ object ProfitMath {
         soldItems: List<SoldItem>,
         expenses: List<ExpenseEntry>
     ): ProfitReport {
-        val zero = Money.zero(CurrencyCode.USD)
-        return ProfitReport(zero, zero, zero, zero, zero, zero, zero)
+        val currency = sales.firstOrNull()?.total?.currency
+            ?: soldItems.firstOrNull()?.costPrice?.currency
+            ?: expenses.firstOrNull()?.amount?.currency
+            ?: CurrencyCode.USD
+
+        val totalSales = sales.fold(Money.zero(currency)) { running, sale -> running + sale.total }
+        val estimatedSales = sales.filter { it.isEstimate }
+            .fold(Money.zero(currency)) { running, sale -> running + sale.total }
+        val costOfGoodsSold = soldItems.fold(Money.zero(currency)) { running, item ->
+            running + item.costPrice * item.quantity
+        }
+        val operatingExpenses = expenses.filter { it.isOperatingExpense }
+            .fold(Money.zero(currency)) { running, expense -> running + expense.amount }
+        val stockPurchases = expenses.filterNot { it.isOperatingExpense }
+            .fold(Money.zero(currency)) { running, expense -> running + expense.amount }
+
+        val grossProfit = totalSales - costOfGoodsSold
+        val netProfit = grossProfit - operatingExpenses
+
+        return ProfitReport(
+            totalSales = totalSales,
+            estimatedSales = estimatedSales,
+            costOfGoodsSold = costOfGoodsSold,
+            grossProfit = grossProfit,
+            operatingExpenses = operatingExpenses,
+            stockPurchases = stockPurchases,
+            netProfit = netProfit
+        )
     }
 }
