@@ -4,7 +4,6 @@ import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -86,7 +85,10 @@ class LedgerSchemaTest {
     }
 
     @Test
-    fun paymentRowsCannotOrphanTheirSale() = runBlocking {
+    fun paymentRowsCannotOrphanTheirSale() {
+        // Block body on purpose: an expression body ending in assertThrows() returns the
+        // Throwable, and JUnit 4 then rejects the whole class as non-void — the same footgun
+        // CONTRIBUTING.md warns about, and it caught this file too.
         val payments = db.openHelper.writableDatabase
 
         assertThrows(SQLiteConstraintException::class.java) {
@@ -98,7 +100,7 @@ class LedgerSchemaTest {
     }
 
     @Test
-    fun saleItemsCannotOrphanTheirSale() = runBlocking {
+    fun saleItemsCannotOrphanTheirSale() {
         val writable = db.openHelper.writableDatabase
 
         assertThrows(SQLiteConstraintException::class.java) {
