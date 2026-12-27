@@ -50,7 +50,9 @@ class MoneyTest {
 
     @Test
     fun roundsHalfUpOnceWhenParsing() {
-        assertEquals(Money.of(100, usd), Money.parse("1.005", usd))
+        // 1.005 * 100 = 100.5 exactly, so half-up gives 101 cents, not 100. My first
+        // expectation here was wrong; the rounding rule was not.
+        assertEquals(Money.of(101, usd), Money.parse("1.005", usd))
         assertEquals(Money.of(3, usd), Money.parse("0.025", usd))
     }
 
