@@ -158,9 +158,17 @@ is enforced, not observed). 1.1.0's `FinancialEngineTest` (8 cases) is supersede
       methods containing `assertThrows`, so it cannot happen a third time.
 
 ### Task 2.2 — repositories
-- [ ] one repository interface + implementation per aggregate (sales, stock, credit,
-      expenses, cash, backup, prefs), each writing inside `withTransaction` with an
-      audit row + sync row
+- [ ] one repository implementation per aggregate (sales, stock, credit, expenses, cash,
+      backup, prefs), each writing inside `withTransaction` with an audit row + sync row
+- [x] **sales** (`SalesRepository.recordIndividualSale`, `MoneyMapping`) — red came only after
+      two compile failures (a `CartLine` redeclaration against 1.1.0, then a wrong import of
+      `SaleStatus`); the honest behavioural red is 52119312867, green 52121240242 (`0b04fd0`).
+      MoneyMapping refuses unknown currency codes instead of assuming dollars.
+- [x] **the JUnit footgun is now a lint rule** — `SourceRules.expressionBodiedTestsWithAssertThrows`
+      + `ArchitectureRulesTest` over every test source, with four fixtures. It took four CI runs
+      to make the rule correct: `contains assertThrows` was too broad (the last statement decides
+      the return type), a trailing newline hid the final statement, and braces inside string
+      literals broke the brace counter. All three shapes are fixtures now.
 - [ ] port `TuckshopRepositoryTest` (12 cases) one aggregate at a time, failing first
 - [ ] commit per aggregate
 
