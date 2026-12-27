@@ -1,0 +1,103 @@
+package zw.tuckshopbooks.architecture
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/**
+ * The detector is tested with fixtures rather than only against the tree: a rule that
+ * never finds anything because it is broken is worse than no rule.
+ */
+class SourceRulesTest {
+
+    private fun source(
+        path: String,
+        packageName: String,
+        imports: List<String> = emptyList(),
+        body: String = "class Thing"
+    ) = SourceFile(
+        path = path,
+        text = buildString {
+            appendLine("package $packageName")
+            appendLine()
+            imports.forEach { appendLine("import $it") }
+            appendLine()
+            appendLine(body)
+        }
+    )
+
+    @Test
+    fun findsForbiddenImportInTheGuardedPackage() {
+        val files = listOf(
+            source("money/Money.kt", "zw.tuckshopbooks.money", listOf("android.content.Context")),
+            source("money/MoneyMath.kt", "zw.tuckshopbooks.money", listOf("java.math.BigDecimal"))
+        )
+
+        val violations = SourceRules.forbiddenImports(
+            files = files,
+            packagePrefix = "zw.tuckshopbooks.money",
+            forbidden = listOf("android.", "androidx.compose")
+        )
+
+        assertEquals(listOf("money/Money.kt: imports android.content.Context"), violations)
+    }
+
+    @Test
+    fun ignoresFilesOutsideTheGuardedPackage() {
+        val files = listOf(
+            source("feature/sell/SellScreen.kt", "zw.tuckshopbooks.feature.sell", listOf("androidx.compose.ui.Modifier"))
+        )
+
+        val violations = SourceRules.forbiddenImports(
+            files = files,
+            packagePrefix = "zw.tuckshopbooks.money",
+            forbidden = listOf("android.")
+        )
+
+        assertEquals(emptyList<String>(), violations)
+    }
+
+    @Test
+    fun doesNotConfuseAndroidxWithAndroid() {
+        val files = listOf(
+            source("money/MoneyMath.kt", "zw.tuckshopbooks.money", listOf("androidx.room.Entity"))
+        )
+
+        val violations = SourceRules.forbiddenImports(
+            files = files,
+            packagePrefix = "zw.tuckshopbooks.money",
+            forbidden = listOf("android.")
+        )
+
+        assertEquals(emptyList<String>(), violations)
+    }
+
+    @Test
+    fun readsPackageAndImportsFromSourceText() {
+        val file = source(
+            path = "data/Foo.kt",
+            packageName = "zw.tuckshopbooks.data",
+            imports = listOf("androidx.room.RoomDatabase", "kotlinx.coroutines.flow.Flow")
+        )
+
+        assertEquals("zw.tuckshopbooks.data", file.packageName)
+        assertEquals(
+            listOf("androidx.room.RoomDatabase", "kotlinx.coroutines.flow.Flow"),
+            file.imports
+        )
+    }
+
+    @Test
+    fun flagsFilesOverTheLineLimit() {
+        val small = SourceFile("small/Small.kt", "package a\nclass A")
+        val big = SourceFile("big/Big.kt", (1..10).joinToString("\n") { "line $it" })
+
+        assertEquals(
+            emptyList<String>(),
+            SourceRules.oversized(listOf(small), maxLines = 10)
+        )
+        assertEquals(
+            listOf("big/Big.kt: 10 lines (limit 9)"),
+            SourceRules.oversized(listOf(big), maxLines = 9)
+        )
+    }
+}
