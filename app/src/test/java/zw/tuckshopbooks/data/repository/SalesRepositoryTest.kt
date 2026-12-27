@@ -71,7 +71,7 @@ class SalesRepositoryTest {
     private suspend fun insert(entity: ProductEntity) = db.ledgerDao().insertProduct(entity)
 
     private suspend fun sell(
-        lines: List<CartLine>,
+        lines: List<BasketLine>,
         cash: Long = 0,
         mobile: Long = 0,
         discount: Long = 0,
@@ -94,7 +94,7 @@ class SalesRepositoryTest {
     fun recordsTheSaleAtTheLiveDatabasePriceAndDeductsStock() = runBlocking {
         insert(product("bread", priceMinor = 120, costMinor = 70, quantity = 10))
 
-        val sale = sell(listOf(CartLine("bread", 2)), cash = 240)
+        val sale = sell(listOf(BasketLine("bread", 2)), cash = 240)
 
         assertEquals("S-0001", sale.saleNumber)
         assertEquals(240L, sale.totalMinor)
@@ -113,7 +113,7 @@ class SalesRepositoryTest {
     fun booksOnlyWhatIsOwedWhenANoteIsBiggerThanTheTotal() = runBlocking {
         insert(product("bread", priceMinor = 120, costMinor = 70, quantity = 10))
 
-        val sale = sell(listOf(CartLine("bread", 2)), cash = 500)
+        val sale = sell(listOf(BasketLine("bread", 2)), cash = 500)
 
         val payments = db.ledgerDao().payments(sale.id)
         assertEquals(1, payments.size)
@@ -127,7 +127,7 @@ class SalesRepositoryTest {
     fun splitsCashAndMobileIntoTwoPaymentRows() = runBlocking {
         insert(product("sugar", priceMinor = 200, costMinor = 100, quantity = 5))
 
-        val sale = sell(listOf(CartLine("sugar", 1)), cash = 80, mobile = 150)
+        val sale = sell(listOf(BasketLine("sugar", 1)), cash = 80, mobile = 150)
 
         val payments = db.ledgerDao().payments(sale.id).sortedBy { it.paymentMethod }
         assertEquals(listOf("CASH", "MOBILE_MONEY"), payments.map { it.paymentMethod })
@@ -139,7 +139,7 @@ class SalesRepositoryTest {
         insert(product("soap", priceMinor = 1900, costMinor = 1400, quantity = 5, currency = CurrencyCode.ZIG))
 
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { sell(listOf(CartLine("soap", 1)), cash = 1900) }
+            runBlocking { sell(listOf(BasketLine("soap", 1)), cash = 1900) }
         }
     }
 
@@ -148,14 +148,14 @@ class SalesRepositoryTest {
         insert(product("milk", priceMinor = 150, costMinor = 100, quantity = 1))
 
         val failure = assertThrows(IllegalStateException::class.java) {
-            runBlocking { sell(listOf(CartLine("milk", 3)), cash = 450) }
+            runBlocking { sell(listOf(BasketLine("milk", 3)), cash = 450) }
         }
         assertTrue(
             "Message should name the product and the shortfall, was: ${failure.message}",
             failure.message.orEmpty().contains("Product milk")
         )
 
-        val sale = sell(listOf(CartLine("milk", 3)), cash = 450, allowStockOverride = true)
+        val sale = sell(listOf(BasketLine("milk", 3)), cash = 450, allowStockOverride = true)
         assertEquals(-2, db.ledgerDao().productById("milk")!!.quantity)
         assertEquals(450L, sale.totalMinor)
     }
@@ -165,14 +165,14 @@ class SalesRepositoryTest {
         insert(product("bread", priceMinor = 120, costMinor = 70, quantity = 10))
 
         val failure = assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { sell(listOf(CartLine("bread", 2)), cash = 100) }
+            runBlocking { sell(listOf(BasketLine("bread", 2)), cash = 100) }
         }
         assertTrue(
             "Message should ask for a customer, was: ${failure.message}",
             failure.message.orEmpty().contains("customer")
         )
 
-        val sale = sell(listOf(CartLine("bread", 2)), cash = 100, customerId = "cust-1")
+        val sale = sell(listOf(BasketLine("bread", 2)), cash = 100, customerId = "cust-1")
         assertEquals("cust-1", sale.customerId)
     }
 
@@ -180,7 +180,7 @@ class SalesRepositoryTest {
     fun writesAnAuditRowAndASyncQueueRowForTheSale() = runBlocking {
         insert(product("bread", priceMinor = 120, costMinor = 70, quantity = 10))
 
-        val sale = sell(listOf(CartLine("bread", 1)), cash = 120)
+        val sale = sell(listOf(BasketLine("bread", 1)), cash = 120)
 
         val audit = db.ledgerDao().auditLogs(shopId)
         assertEquals(1, audit.size)
@@ -198,7 +198,7 @@ class SalesRepositoryTest {
     fun recordsTheStockMovementThatExplainsTheDeduction() = runBlocking {
         insert(product("bread", priceMinor = 120, costMinor = 70, quantity = 10))
 
-        val sale = sell(listOf(CartLine("bread", 2)), cash = 240)
+        val sale = sell(listOf(BasketLine("bread", 2)), cash = 240)
 
         val movements = db.ledgerDao().stockMovements(shopId)
         assertEquals(1, movements.size)

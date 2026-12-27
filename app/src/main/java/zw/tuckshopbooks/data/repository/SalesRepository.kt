@@ -6,7 +6,7 @@ import zw.tuckshopbooks.money.CurrencyCode
 import zw.tuckshopbooks.money.Money
 
 /** One product and how many of it are in the basket. */
-data class CartLine(val productId: String, val quantity: Int)
+data class BasketLine(val productId: String, val quantity: Int)
 
 /**
  * Record sales. The only write path for `sales`, `sale_items`, `payments` and the stock
@@ -23,7 +23,7 @@ class SalesRepository(
         shopId: String,
         actorUserId: String,
         currency: CurrencyCode,
-        lines: List<CartLine>,
+        lines: List<BasketLine>,
         discount: Money,
         cashTendered: Money,
         mobilePaid: Money,
