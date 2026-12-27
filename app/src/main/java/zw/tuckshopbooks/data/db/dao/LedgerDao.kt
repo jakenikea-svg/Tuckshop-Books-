@@ -6,7 +6,9 @@ import androidx.room.Query
 import androidx.room.Update
 import zw.tuckshopbooks.data.db.entity.AuditLogEntity
 import zw.tuckshopbooks.data.db.entity.CustomerEntity
+import zw.tuckshopbooks.data.db.entity.CashSessionEntity
 import zw.tuckshopbooks.data.db.entity.DebtPaymentEntity
+import zw.tuckshopbooks.data.db.entity.ExpenseEntity
 import zw.tuckshopbooks.data.db.entity.PaymentEntity
 import zw.tuckshopbooks.data.db.entity.ProductEntity
 import zw.tuckshopbooks.data.db.entity.SaleEntity
@@ -113,6 +115,28 @@ interface LedgerDao {
 
     @Query("SELECT * FROM debt_payments WHERE shopId = :shopId ORDER BY createdAt")
     suspend fun debtPayments(shopId: String): List<DebtPaymentEntity>
+
+    // Expenses -------------------------------------------------------------------------
+
+    @Insert
+    suspend fun insertExpense(expense: ExpenseEntity)
+
+    @Query("SELECT * FROM expenses WHERE shopId = :shopId ORDER BY createdAt")
+    suspend fun expenses(shopId: String): List<ExpenseEntity>
+
+    // Cash sessions --------------------------------------------------------------------
+
+    @Insert
+    suspend fun insertCashSession(session: CashSessionEntity)
+
+    @Update
+    suspend fun updateCashSession(session: CashSessionEntity)
+
+    @Query("SELECT * FROM cash_sessions WHERE id = :id")
+    suspend fun cashSessionById(id: String): CashSessionEntity?
+
+    @Query("SELECT * FROM cash_sessions WHERE shopId = :shopId ORDER BY openedAt")
+    suspend fun cashSessions(shopId: String): List<CashSessionEntity>
 
     // Stock ----------------------------------------------------------------------------
 
