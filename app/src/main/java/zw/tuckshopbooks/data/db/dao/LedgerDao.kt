@@ -9,6 +9,7 @@ import zw.tuckshopbooks.data.db.entity.PaymentEntity
 import zw.tuckshopbooks.data.db.entity.ProductEntity
 import zw.tuckshopbooks.data.db.entity.SaleEntity
 import zw.tuckshopbooks.data.db.entity.SaleItemEntity
+import zw.tuckshopbooks.data.db.entity.StockCountEntity
 import zw.tuckshopbooks.data.db.entity.StockMovementEntity
 import zw.tuckshopbooks.data.db.entity.StockSessionEntity
 import zw.tuckshopbooks.data.db.entity.SyncQueueEntity
@@ -34,6 +35,9 @@ interface LedgerDao {
     @Query("SELECT * FROM products WHERE shopId = :shopId ORDER BY name")
     suspend fun products(shopId: String): List<ProductEntity>
 
+    @Query("SELECT * FROM products WHERE shopId = :shopId AND isActive = 1 ORDER BY name")
+    suspend fun activeProducts(shopId: String): List<ProductEntity>
+
     @Update
     suspend fun updateProduct(product: ProductEntity)
 
@@ -44,6 +48,23 @@ interface LedgerDao {
 
     @Query("SELECT * FROM stock_sessions WHERE shopId = :shopId AND status = 'OPEN' LIMIT 1")
     suspend fun openStockSession(shopId: String): StockSessionEntity?
+
+    @Query("SELECT * FROM stock_sessions WHERE id = :id")
+    suspend fun stockSessionById(id: String): StockSessionEntity?
+
+    @Update
+    suspend fun updateStockSession(session: StockSessionEntity)
+
+    // Stock counts ---------------------------------------------------------------------
+
+    @Insert
+    suspend fun insertStockCounts(counts: List<StockCountEntity>)
+
+    @Query("SELECT * FROM stock_counts WHERE sessionId = :sessionId ORDER BY productName")
+    suspend fun stockCounts(sessionId: String): List<StockCountEntity>
+
+    @Update
+    suspend fun updateStockCount(count: StockCountEntity)
 
     // Sales ----------------------------------------------------------------------------
 
