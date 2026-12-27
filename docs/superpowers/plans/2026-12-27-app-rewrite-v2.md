@@ -191,11 +191,17 @@ is enforced, not observed). 1.1.0's `FinancialEngineTest` (8 cases) is supersede
 - [ ] port `TuckshopRepositoryTest` (12 cases) one aggregate at a time, failing first
 - [ ] **remaining:** backup, prefs
 
-### Task 2.3 — backup
-- [ ] import `backupVersion: 1` (1.1.0 files) and export `backupVersion: 2`
-- [ ] tests: v1 file imports losslessly, corrupt/newer files rejected before the
-      destructive transaction, safety copy written first
-- [ ] commit
+### Task 2.3 — backup — **done**
+- [x] import `backupVersion: 1` (1.1.0 files) and export `backupVersion: 2` —
+      `data/backup/{BackupDocument,BackupRepository}.kt`; red 52149499474 → green
+      52150313916 (`0154b87`). The safety copy is a callback: the repository hands the caller
+      the live export and the caller (which owns the file system) writes it, which is what
+      makes "written before anything is deleted" testable.
+- [x] tests: v1 file imports (no `syncQueue` key), corrupt and newer-version files refused
+      before the destructive transaction, the safety copy verified to hold the old shop at
+      the moment it is taken, restore replacing the whole shop
+- [x] one fixture bug of mine: the restore test renamed a shop name that seed() had overridden
+- [ ] prefs repository (the 1.1.0 `AppPreferences` still stands in for it)
 
 ## Phase 3 — design system components
 
