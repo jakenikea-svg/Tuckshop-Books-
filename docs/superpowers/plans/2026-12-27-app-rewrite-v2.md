@@ -114,7 +114,7 @@ app/src/test/java/zw/tuckshopbooks/
 - [x] decided (stated in the code) to use a `data class`, not a `value class`: Kotlin inline
       classes hold one property, `Money` needs the amount and the currency
 
-### Task 1.2 — engine port — **3 of 5 groups done**
+### Task 1.2 — engine port — **done (all groups)**
 
 - [x] **Checkout maths** (§3): red 52113157583 → green 52113388305 (`d78d24b`,
       `money/SaleMath.kt`) — change on an over-tender, split cash/mobile, credit
@@ -123,12 +123,20 @@ app/src/test/java/zw/tuckshopbooks/
       `money/StockCountMath.kt`) — clamped at zero, per-currency totals
 - [x] **Profit and COGS** (§5): same runs, `money/ProfitMath.kt` — snapshotted cost,
       stock purchases reported but not deducted, estimated sales shown separately
-- [ ] **Debt and FIFO overdue** (§6) — next group, with the 14-day rule and repayment
-      allocation against the oldest unpaid sale
-- [ ] **Cash reconciliation** (§7) — expected closing, variance sign, four tills
-- [ ] **Reversal stock rules** (§8) — individual restores stock, estimated does not
+- [x] **Debt and FIFO overdue** (§6): red 52114709800 → green 52114982844 (`79ac5ea`,
+      `money/CreditMath.kt`) — repayments pooled and spent oldest-first, 14-day boundary
+      tested on both sides, cross-currency ledger refused
+- [x] **Cash reconciliation** (§7): same runs, `money/TillMath.kt` — expected closing,
+      signed variance, per-till currency guard
+- [x] **Reversal stock rules** (§8): same runs, `money/ReversalMath.kt` — individual gives
+      units back, estimated deliberately changes nothing (the 1.1.0 phantom-stock bug)
 - [ ] delete `data/repository/FinancialEngine.kt` once the repository no longer calls it
       (Phase 2), and remove its entry from `legacyOversizedFiles`
+
+**Phase 1 complete.** `money/` is 8 files, 49 tests, zero Android imports (the import rule
+is enforced, not observed). 1.1.0's `FinancialEngineTest` (8 cases) is superseded by
+`MoneyTest` (12), `SaleMathTest` (9), `ProfitMathTest` (8), `StockCountMathTest` (5),
+`CreditMathTest` (8), `TillMathTest` (5) and `ReversalMathTest` (4).
 
 ## Phase 2 — data layer
 
