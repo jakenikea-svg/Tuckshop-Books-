@@ -34,10 +34,10 @@ object TuckshopColors {
     val LedgerRed = Color(0xFFA3232B)
 
     /** Dark theme: green-tinted near-black behind everything. */
-    val DarkBackground = Color(0xFF000000)
+    val DarkBackground = Color(0xFF0E1512)
 
     /** Dark theme: one step lighter than the background, so cards lift without shadows. */
-    val DarkSurface = Color(0xFF000000)
+    val DarkSurface = Color(0xFF16211C)
 }
 
 /** 4pt scale. Screens use these four steps and no ad-hoc values. */
