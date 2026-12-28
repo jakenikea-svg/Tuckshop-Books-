@@ -76,7 +76,9 @@ class TuckshopNavHostTest {
 
         compose.onNodeWithText("Milk").performClick()
 
-        compose.onNodeWithText("US$12.50").assertIsDisplayed()
+        // The price now appears twice — on the product row and on the basket line — so the
+        // assertion is on the basket line itself, which can only exist once the tap landed.
+        compose.onNodeWithText("1 × Milk").assertIsDisplayed()
     }
 
     @Test
