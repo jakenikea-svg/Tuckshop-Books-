@@ -1,7 +1,9 @@
 package zw.tuckshopbooks.feature.nav
 
+import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
@@ -14,6 +16,7 @@ import zw.tuckshopbooks.feature.home.HomeState
 import zw.tuckshopbooks.feature.sell.SellProduct
 import zw.tuckshopbooks.feature.sell.SellScreen
 import zw.tuckshopbooks.feature.sell.SellState
+import zw.tuckshopbooks.feature.shell.MoreLink
 import zw.tuckshopbooks.feature.shell.TuckshopTab
 import zw.tuckshopbooks.money.CurrencyCode
 import zw.tuckshopbooks.money.Money
@@ -97,6 +100,41 @@ class TuckshopNavHostTest {
         compose.onNodeWithText("Charge").performClick()
 
         assertEquals(1, charges)
+    }
+
+    @Test
+    fun aScreenOfItsOwnIsShownForItsTab() {
+        compose.setContent {
+            TuckshopNavHost(
+                loadHome = { home() },
+                loadSell = { _, _ -> sell() },
+                slots = mapOf(TuckshopTab.STOCK to { Text("the stock shelf") })
+            )
+        }
+
+        compose.onNodeWithText("Stock").performClick()
+
+        compose.onNodeWithText("the stock shelf").assertIsDisplayed()
+    }
+
+    @Test
+    fun moreListsWhatIsInsideAndOpensIt() {
+        compose.setContent {
+            TuckshopNavHost(
+                loadHome = { home() },
+                loadSell = { _, _ -> sell() },
+                moreLinks = listOf(MoreLink("expenses", "Expenses") to { Text("the expense book") })
+            )
+        }
+
+        compose.onAllNodesWithText("More")[0].performClick()
+        compose.onNodeWithText("Expenses").assertIsDisplayed()
+
+        compose.onNodeWithText("Expenses").performClick()
+        compose.onNodeWithText("the expense book").assertIsDisplayed()
+
+        compose.onNodeWithText("Back to More").performClick()
+        compose.onNodeWithText("Expenses").assertIsDisplayed()
     }
 
     @Test

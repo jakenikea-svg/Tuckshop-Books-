@@ -2,6 +2,7 @@ package zw.tuckshopbooks.feature.nav
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import zw.tuckshopbooks.designsystem.TuckshopSpace
 import zw.tuckshopbooks.designsystem.components.EmptyState
+import zw.tuckshopbooks.designsystem.components.SecondaryButton
 import zw.tuckshopbooks.feature.home.HomeActions
 import zw.tuckshopbooks.feature.home.HomeScreen
 import zw.tuckshopbooks.feature.home.HomeState
@@ -22,6 +24,8 @@ import zw.tuckshopbooks.feature.sell.SellActions
 import zw.tuckshopbooks.feature.sell.SellLine
 import zw.tuckshopbooks.feature.sell.SellScreen
 import zw.tuckshopbooks.feature.sell.SellState
+import zw.tuckshopbooks.feature.shell.MoreLink
+import zw.tuckshopbooks.feature.shell.MoreScreen
 import zw.tuckshopbooks.feature.shell.TuckshopShell
 import zw.tuckshopbooks.feature.shell.TuckshopTab
 import zw.tuckshopbooks.money.CurrencyCode
@@ -40,11 +44,14 @@ fun TuckshopNavHost(
     loadSell: suspend (CurrencyCode, List<SellLine>) -> SellState,
     initialTab: TuckshopTab = TuckshopTab.HOME,
     onCharge: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    slots: Map<TuckshopTab, @Composable () -> Unit> = emptyMap(),
+    moreLinks: List<Pair<MoreLink, @Composable () -> Unit>> = emptyList()
 ) {
     var tab by remember { mutableStateOf(initialTab) }
     var home by remember { mutableStateOf(HomeState()) }
     var sell by remember { mutableStateOf(SellState()) }
+    var openMore by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(tab, sell.currency) {
         when (tab) {
@@ -84,7 +91,26 @@ fun TuckshopNavHost(
                 )
             )
 
-            else -> ComingInThisRewrite(tab = selected)
+            TuckshopTab.MORE -> {
+                val open = moreLinks.firstOrNull { (link, _) -> link.key == openMore }
+                if (open == null) {
+                    MoreScreen(
+                        links = moreLinks.map { (link, _) -> link },
+                        onOpen = { key -> openMore = key }
+                    )
+                } else {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        SecondaryButton(
+                            label = "Back to More",
+                            onClick = { openMore = null },
+                            modifier = Modifier.padding(TuckshopSpace.md)
+                        )
+                        open.second()
+                    }
+                }
+            }
+
+            else -> slots[selected]?.invoke() ?: ComingInThisRewrite(tab = selected)
         }
     }
 }
