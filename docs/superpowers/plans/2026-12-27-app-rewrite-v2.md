@@ -300,12 +300,31 @@ Sell are done; the old `ui/` package is deleted when the last screen moves.
       from 1.1.0's own entity classes and serialises it with 1.1.0's Moshi setup, so the
       "1.1.0 files import" claim rests on 1.1.0's serializer rather than on a fixture I wrote.
       Stated plainly because it is a characterisation test, not a red-green cycle.
+- [x] **Root gate** — `feature/root/TuckshopRoot`; red 52336090723 → green 52336639105
+      (`5bbac93`). Three states in order: no shop → Setup, shop with a PIN → Lock, otherwise the
+      books. A shop whose PIN predates the hash opens rather than locking its owner out, because
+      an unhashed PIN cannot be verified and being locked out of your own shop is the worse
+      failure. A failed save keeps Setup on screen with an error; a successful one opens the shop
+      directly rather than asking for the PIN that was chosen seconds earlier. The bootstrap,
+      loaders and PIN check are parameters, so the routing is tested without Room or a launcher.
 - [ ] **Wiring `MainActivity` — deliberately not done yet.** Setup, Lock, the shell and the
       import now all exist, so the remaining work is the composition root: build the 2.0
       database, run `LegacyShopImporter.importOnce` before the first frame, read the PIN hash
       from preferences rather than the "no PIN set" shortcut, and switch the entry point. Until
       that exists, switching `MainActivity` would show an empty Home to a new owner and strand
       a 1.1.0 owner's books, so 1.1.0 remains the app of record.
+
+## What is left before 2.0 can ship
+
+1. **Composition root in Android terms** — build `LedgerDatabase` (file `tuckshop_books_v2.db`),
+   run `LegacyShopImporter.importOnce` before the first frame, store the setup PIN via
+   `PinHasher.hash` in preferences, feed `Bootstrap` from those, and switch `MainActivity` to
+   `TuckshopRoot`. Nothing else can ship before this exists.
+2. **Preferences** — the 1.1.0 `AppPreferences` stands in for now; 2.0 needs its own holder for
+   the PIN hash, the imported flag and the active shop id.
+3. **Ten screens** — Stock, StockCount, Debts, Ledger, Expenses, Cash, Reports, History, Backup,
+   Settings, each as `feature/<screen>/{State,Screen}.kt` with tests, in 1.1.0's words.
+4. **Parity walk, docs, release** — Phase 5 below.
 
 ## Phase 5 — parity and release
 
