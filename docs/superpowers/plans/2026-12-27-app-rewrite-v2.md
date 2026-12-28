@@ -264,6 +264,11 @@ Sell are done; the old `ui/` package is deleted when the last screen moves.
       Sell offers active products at the live price and keeps a half-built basket across reloads.
 - [ ] Setup, Lock, Stock, StockCount, Debts, Ledger, Expenses, Cash, Reports, History, Backup,
       Settings — eleven screens left.
+- [x] **Upgrade path proven** — `data/backup/LegacyBackupCompatibilityTest`; green on its first
+      run (52283484987, `8da6474`), no production change needed. It builds `TuckshopBackupPayload`
+      from 1.1.0's own entity classes and serialises it with 1.1.0's Moshi setup, so the
+      "1.1.0 files import" claim rests on 1.1.0's serializer rather than on a fixture I wrote.
+      Stated plainly because it is a characterisation test, not a red-green cycle.
 - [ ] **Wiring `MainActivity` — deliberately not done yet.** The 2.0 database is a separate file
       (`tuckshop_books_v2.db`) with no shop in it, and there is no Setup screen to create one;
       switching the entry point now would show an empty Home to a new owner and lose a 1.1.0
