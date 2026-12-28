@@ -6,11 +6,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import zw.tuckshopbooks.data.db.LedgerDatabase
+import zw.tuckshopbooks.data.repository.CreditRepository
+import zw.tuckshopbooks.designsystem.TuckshopSpace
+import zw.tuckshopbooks.designsystem.components.SecondaryButton
+import zw.tuckshopbooks.feature.debts.DebtRow
+import zw.tuckshopbooks.feature.debts.DebtsActions
+import zw.tuckshopbooks.feature.debts.DebtsScreen
+import zw.tuckshopbooks.feature.debts.DebtsState
+import zw.tuckshopbooks.feature.ledger.LedgerActions
+import zw.tuckshopbooks.feature.ledger.LedgerEntry
+import zw.tuckshopbooks.feature.ledger.LedgerScreen
+import zw.tuckshopbooks.feature.ledger.LedgerState
 import zw.tuckshopbooks.feature.cash.CashActions
 import zw.tuckshopbooks.feature.cash.CashScreen
 import zw.tuckshopbooks.feature.cash.CashState
@@ -140,6 +154,65 @@ class ShopLoaders(
         )
     }
 
+    /**
+     * Every customer who owes the shop money, largest first.
+     *
+     * The position comes from `CreditRepository`, which allocates repayments oldest-sale-first:
+     * re-deriving a balance here would be a second set of money rules, and two sets of money
+     * rules is how a shop argues with its own books.
+     */
+    suspend fun debts(): DebtsState {
+        val credit = CreditRepository(db, clock)
+        val currency = shopCurrency()
+        val rows = dao.customers(shopId)
+            .filter { it.isActive }
+            .mapNotNull { customer ->
+                val position = credit.position(shopId, customer.id, currency)
+                if (position.balance.minor <= 0L) return@mapNotNull null
+                val days = position.oldestUnpaidSaleMillis
+                    ?.let { ((clock() - it) / MILLIS_PER_DAY).toInt() }
+                    ?: 0
+                DebtRow(
+                    customerId = customer.id,
+                    customerName = customer.name,
+                    owing = position.balance,
+                    daysOwing = days
+                )
+            }
+            .sortedByDescending { it.owing.minor }
+
+        return DebtsState(rows = rows)
+    }
+
+    /** One customer's book: what they took on credit, and what is left owing. */
+    suspend fun ledger(customerId: String): LedgerState {
+        val formatter = SimpleDateFormat("d MMM HH:mm", Locale.UK)
+        val customer = dao.customers(shopId).firstOrNull { it.id == customerId }
+        val position = CreditRepository(db, clock).position(shopId, customerId, shopCurrency())
+
+        val entries = dao.sales(shopId)
+            .filter { it.customerId == customerId }
+            .sortedByDescending { it.createdAt }
+            .map { sale ->
+                LedgerEntry(
+                    id = sale.id,
+                    whenText = formatter.format(Date(sale.createdAt)),
+                    description = sale.saleNumber,
+                    amount = Money.of(sale.totalMinor, currencyOf(sale.currency))
+                )
+            }
+
+        return LedgerState(
+            customerName = customer?.name ?: "",
+            entries = entries,
+            owes = position.balance
+        )
+    }
+
+    private companion object {
+        const val MILLIS_PER_DAY = 86_400_000L
+    }
+
     suspend fun settings(version: String): SettingsState = SettingsState(
         shopName = dao.shopById(shopId)?.name ?: "",
         ownerName = dao.primaryUser()?.fullName ?: "",
@@ -170,7 +243,8 @@ fun WiredShop(
         loadSell = { currency, basket -> SellStateLoader(db).load(shopId, currency, basket) },
         modifier = modifier,
         slots = mapOf(
-            TuckshopTab.STOCK to { StockTab(loaders) }
+            TuckshopTab.STOCK to { StockTab(loaders) },
+            TuckshopTab.DEBTS to { DebtsTab(loaders) }
         ),
         moreLinks = listOf(
             MoreLink("expenses", "Expenses") to { ExpensesTab(loaders) },
@@ -193,6 +267,32 @@ private fun StockTab(loaders: ShopLoaders) {
         state = loaded.copy(search = search),
         actions = StockActions(onSearchChange = { search = it })
     )
+}
+
+@Composable
+private fun DebtsTab(loaders: ShopLoaders) {
+    var state by remember { mutableStateOf(DebtsState()) }
+    var openCustomer by remember { mutableStateOf<String?>(null) }
+    var ledger by remember { mutableStateOf(LedgerState()) }
+
+    LaunchedEffect(Unit) { state = loaders.debts() }
+    LaunchedEffect(openCustomer) {
+        openCustomer?.let { customerId -> ledger = loaders.ledger(customerId) }
+    }
+
+    val customer = openCustomer
+    if (customer == null) {
+        DebtsScreen(state = state, actions = DebtsActions(onOpenCustomer = { openCustomer = it }))
+    } else {
+        Column(modifier = Modifier.fillMaxSize()) {
+            SecondaryButton(
+                label = "Back to debts",
+                onClick = { openCustomer = null },
+                modifier = Modifier.padding(TuckshopSpace.md)
+            )
+            LedgerScreen(state = ledger, actions = LedgerActions())
+        }
+    }
 }
 
 @Composable
