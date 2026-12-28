@@ -28,7 +28,9 @@ class TuckshopShellTest {
     @Test
     fun allFiveTabsAreThere() {
         compose.setContent {
-            TuckshopShell(selected = TuckshopTab.HOME, onSelect = {}) { tab -> Text(tab.label) }
+            // The fake content must not repeat a tab's label, or onNodeWithText finds two
+            // nodes with the same text and cannot tell the tab from the screen.
+            TuckshopShell(selected = TuckshopTab.HOME, onSelect = {}) { tab -> Text("screen: ${tab.label}") }
         }
 
         listOf("Home", "Sell", "Stock", "Debts", "More").forEach { label ->
@@ -39,7 +41,9 @@ class TuckshopShellTest {
     @Test
     fun theSelectedTabSaysSo() {
         compose.setContent {
-            TuckshopShell(selected = TuckshopTab.STOCK, onSelect = {}) { tab -> Text(tab.label) }
+            TuckshopShell(selected = TuckshopTab.STOCK, onSelect = {}) { tab ->
+                Text("screen: ${tab.label}")
+            }
         }
 
         compose.onNodeWithText("Stock").assertIsSelected()
@@ -50,7 +54,7 @@ class TuckshopShellTest {
         var requested: TuckshopTab? = null
         compose.setContent {
             TuckshopShell(selected = TuckshopTab.HOME, onSelect = { requested = it }) { tab ->
-                Text(tab.label)
+                Text("screen: ${tab.label}")
             }
         }
 
