@@ -37,7 +37,9 @@ class CashScreenTest {
     fun anUncountedTinSaysSoRatherThanShowingZero() {
         compose.setContent { CashScreen(state = CashState(expected = expected), actions = CashActions()) }
 
-        compose.onNodeWithText("Not counted yet").assertIsDisplayed()
+        compose.onNodeWithText("Nobody has counted the tin yet").assertIsDisplayed()
+        // The subtitle also says "Not counted yet"; the body is what proves no zero was invented.
+        compose.onNodeWithText("US$0.00").assertDoesNotExist()
     }
 
     @Test

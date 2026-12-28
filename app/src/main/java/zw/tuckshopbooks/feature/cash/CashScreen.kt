@@ -47,7 +47,7 @@ fun CashScreen(
                         LabelledMoney(label = "Counted", amount = state.counted)
                     } else {
                         Text(
-                            text = "Not counted yet",
+                            text = "Nobody has counted the tin yet",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
