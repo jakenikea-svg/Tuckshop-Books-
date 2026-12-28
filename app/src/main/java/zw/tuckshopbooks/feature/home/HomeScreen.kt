@@ -46,6 +46,11 @@ fun HomeScreen(
             modifier = Modifier.padding(TuckshopSpace.md),
             verticalArrangement = Arrangement.spacedBy(TuckshopSpace.md)
         ) {
+            // The shop's main action sits above the numbers: it is the first thing a thumb
+            // reaches, and it does not need a scroll on a small phone in a hurry. (A test
+            // caught the original placement below the fold, where the click went nowhere.)
+            PrimaryButton(label = "Sell something", onClick = actions.onRecordSale)
+
             DualLedgerCard(
                 title = "Takings today",
                 usd = state.todayUsd,
@@ -83,7 +88,6 @@ fun HomeScreen(
                 zig = state.debtsZig
             )
 
-            PrimaryButton(label = "Sell something", onClick = actions.onRecordSale)
             Spacer(modifier = Modifier.height(TuckshopSpace.sm))
         }
     }
