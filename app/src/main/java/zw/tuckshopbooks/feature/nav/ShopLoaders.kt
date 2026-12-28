@@ -1,20 +1,30 @@
 package zw.tuckshopbooks.feature.nav
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import zw.tuckshopbooks.data.db.LedgerDatabase
+import kotlinx.coroutines.launch
+import zw.tuckshopbooks.data.backup.BackupRepository
 import zw.tuckshopbooks.data.repository.CreditRepository
+import zw.tuckshopbooks.feature.backup.BackupActions
+import zw.tuckshopbooks.feature.backup.BackupScreen
+import zw.tuckshopbooks.feature.backup.BackupState
 import zw.tuckshopbooks.designsystem.TuckshopSpace
 import zw.tuckshopbooks.designsystem.components.SecondaryButton
 import zw.tuckshopbooks.feature.debts.DebtRow
@@ -237,6 +247,7 @@ fun WiredShop(
     clock: () -> Long = System::currentTimeMillis
 ) {
     val loaders = remember(db, shopId) { ShopLoaders(db, shopId, clock) }
+    val backup = remember(db) { BackupRepository(db) }
 
     TuckshopNavHost(
         loadHome = { HomeStateLoader(db, clock).load(shopId) },
@@ -252,6 +263,7 @@ fun WiredShop(
             MoreLink("reports", "Reports") to { ReportsTab(loaders) },
             MoreLink("history", "History") to { HistoryTab(loaders) },
             MoreLink("stock-count", "Stock count") to { StockCountTab(loaders) },
+            MoreLink("backup", "Backup") to { BackupTab(backup, shopId) },
             MoreLink("settings", "Settings") to { SettingsTab(loaders, version) }
         )
     )
@@ -334,6 +346,69 @@ private fun ReportsTab(loaders: ShopLoaders) {
     LaunchedEffect(period) { state = loaders.reports(period) }
 
     ReportScreen(state = state, actions = ReportActions(onPeriodChange = { period = it }))
+}
+
+/**
+ * Backup, with the two document pickers it needs.
+ *
+ * The picker is an Activity concern, which is why this screen was the last one wired: the
+ * export goes out through `CreateDocument` and the restore comes in through `OpenDocument`.
+ * A restore always writes a safety copy into the app's own files first, because the one
+ * irreversible thing this app can do to an owner is replace their books by mistake.
+ */
+@Composable
+private fun BackupTab(backup: BackupRepository, shopId: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var state by remember { mutableStateOf(BackupState()) }
+
+    val create = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            state = state.copy(isWorking = true, error = null, notice = null)
+            runCatching {
+                val json = backup.export(shopId)
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(json.toByteArray())
+                } ?: error("no stream")
+            }.onSuccess {
+                state = state.copy(isWorking = false, lastExportText = "Saved just now")
+            }.onFailure {
+                state = state.copy(isWorking = false, error = "The books could not be saved.")
+            }
+        }
+    }
+
+    val open = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            state = state.copy(isWorking = true, error = null, notice = null)
+            runCatching {
+                val json = context.contentResolver.openInputStream(uri)?.bufferedReader()
+                    ?.use { it.readText() } ?: error("no stream")
+                backup.restore(json) { safetyCopy ->
+                    File(context.filesDir, "before-restore-\${System.currentTimeMillis()}.json")
+                        .writeText(safetyCopy)
+                }
+            }.onSuccess {
+                state = state.copy(isWorking = false, notice = "Books brought back.")
+            }.onFailure {
+                state = state.copy(isWorking = false, error = "That file could not be read as books.")
+            }
+        }
+    }
+
+    BackupScreen(
+        state = state,
+        actions = BackupActions(
+            onExport = { create.launch("tuckshop-books.json") },
+            onRestore = { open.launch(arrayOf("application/json")) }
+        )
+    )
 }
 
 @Composable
