@@ -293,8 +293,21 @@ Sell are done; the old `ui/` package is deleted when the last screen moves.
       assertions sat outside `runBlocking`; and the sandbox rewound the tree mid-push, which put
       a 100-commit history behind a commit that re-added every file (recovered by resetting to
       the remote tip and re-committing the two new files).
-- [ ] Stock, StockCount, Debts, Ledger, Expenses, Cash, Reports, History, Backup, Settings —
-      ten screens left.
+- [x] **Stock + Debts** — `feature/{stock,debts}`; red 52341983587 → 52342566496 (one test
+      failed because the default `onSearchChange` was a no-op) → green 52343058337 (`aeb8279`).
+      Stock searches as the owner types and calls out anything at or below five; Debts never
+      adds two currencies together and does not say "owing for 0 days" on a debt taken today.
+- [x] **Expenses, Cash, Reports, History** — red+green in one commit, 52343606999 → 52344097392
+      (`a39b437`). The single failure was a phrase used twice on the Cash screen; the body now
+      says "Nobody has counted the tin yet", and the test also asserts no US$0.00 was invented.
+- [x] **StockCount, Ledger, Backup, Settings** — screens and tests in one commit, green first
+      run 52344705862 (`1c40331`). A count cannot be finished until every line has a number;
+      the ledger keeps payments as separate lines rather than netting them.
+- [ ] **Wire the ten new screens into `TuckshopNavHost`** — they exist and are tested but the
+      shell still shows "coming in this rewrite" for them, because each needs a loader (stock
+      and history straight from `LedgerDao`, debts from `CreditRepository.position`, reports
+      from `PeriodMath`, cash from `CashRepository`, backup from `BackupRepository`). This is
+      the last thing between the branch and a 2.0 that can be used.
 - [x] **Upgrade path proven** — `data/backup/LegacyBackupCompatibilityTest`; green on its first
       run (52283484987, `8da6474`), no production change needed. It builds `TuckshopBackupPayload`
       from 1.1.0's own entity classes and serialises it with 1.1.0's Moshi setup, so the
@@ -322,8 +335,7 @@ Sell are done; the old `ui/` package is deleted when the last screen moves.
    `TuckshopRoot`. Nothing else can ship before this exists.
 2. **Preferences** — the 1.1.0 `AppPreferences` stands in for now; 2.0 needs its own holder for
    the PIN hash, the imported flag and the active shop id.
-3. **Ten screens** — Stock, StockCount, Debts, Ledger, Expenses, Cash, Reports, History, Backup,
-   Settings, each as `feature/<screen>/{State,Screen}.kt` with tests, in 1.1.0's words.
+3. ~~Ten screens~~ — done, see Phase 4. What is left is wiring them into the shell.
 4. **Parity walk, docs, release** — Phase 5 below.
 
 ## Phase 5 — parity and release
