@@ -257,9 +257,18 @@ Sell are done; the old `ui/` package is deleted when the last screen moves.
       (`4109300`). Five tabs in 1.1.0's words; content is handed the selected tab, so the shell
       needs no navigation graph. One fixture bug: the fake content echoed the tab labels, so
       "Home" existed twice and the matcher refused the ambiguity.
+- [x] **State loaders** — `feature/home/HomeStateLoader.kt`, `feature/sell/SellStateLoader.kt`;
+      red 52282326330 → green 52282820983 (`9cc612c`), eight cases against a real Room database.
+      Home is built from `sales` (Harare-midnight period), `products` (low stock, lowest first),
+      the credit book (per currency) and the open cash session (uncounted, never a fake zero).
+      Sell offers active products at the live price and keeps a half-built basket across reloads.
 - [ ] Setup, Lock, Stock, StockCount, Debts, Ledger, Expenses, Cash, Reports, History, Backup,
-      Settings — eleven screens left. Nothing yet wires the shell and these screens into
-      `MainActivity`; the 1.1.0 UI still runs.
+      Settings — eleven screens left.
+- [ ] **Wiring `MainActivity` — deliberately not done yet.** The 2.0 database is a separate file
+      (`tuckshop_books_v2.db`) with no shop in it, and there is no Setup screen to create one;
+      switching the entry point now would show an empty Home to a new owner and lose a 1.1.0
+      owner's books. Order that is safe: Setup → Lock → shell wiring → one-time import of the
+      1.1.0 database.
 
 ## Phase 5 — parity and release
 
