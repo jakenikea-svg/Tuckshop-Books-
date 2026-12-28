@@ -1,5 +1,9 @@
 package zw.tuckshopbooks.feature.stock
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -52,7 +56,15 @@ class StockScreenTest {
 
     @Test
     fun typingNarrowsTheShelf() {
-        setScreen()
+        // The field is driven by the caller, so the test has to hold the state: a no-op
+        // onSearchChange would leave the list unfiltered and the assertion meaningless.
+        compose.setContent {
+            var state by remember { mutableStateOf(StockState(rows = rows)) }
+            StockScreen(
+                state = state,
+                actions = StockActions(onSearchChange = { typed -> state = state.copy(search = typed) })
+            )
+        }
 
         compose.onNodeWithText("Search the shelf").performTextInput("sug")
 
