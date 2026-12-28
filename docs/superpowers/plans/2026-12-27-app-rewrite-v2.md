@@ -262,8 +262,12 @@ Sell are done; the old `ui/` package is deleted when the last screen moves.
       Home is built from `sales` (Harare-midnight period), `products` (low stock, lowest first),
       the credit book (per currency) and the open cash session (uncounted, never a fake zero).
       Sell offers active products at the live price and keeps a half-built basket across reloads.
-- [ ] Setup, Lock, Stock, StockCount, Debts, Ledger, Expenses, Cash, Reports, History, Backup,
-      Settings — eleven screens left.
+- [x] **Setup** — `feature/setup/{SetupState,SetupScreen}.kt`; red 52284775112 → green
+      52285580360 (`9c22a3a`). Owner, shop, optional phone, opening currency, PIN twice, with
+      the mismatch message shown only once the first PIN is complete. One test guessed a label
+      ("PIN") the screen never shows; fixed as a test.
+- [ ] Lock, Stock, StockCount, Debts, Ledger, Expenses, Cash, Reports, History, Backup,
+      Settings — ten screens left.
 - [x] **Upgrade path proven** — `data/backup/LegacyBackupCompatibilityTest`; green on its first
       run (52283484987, `8da6474`), no production change needed. It builds `TuckshopBackupPayload`
       from 1.1.0's own entity classes and serialises it with 1.1.0's Moshi setup, so the
