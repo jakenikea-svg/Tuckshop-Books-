@@ -266,8 +266,16 @@ Sell are done; the old `ui/` package is deleted when the last screen moves.
       52285580360 (`9c22a3a`). Owner, shop, optional phone, opening currency, PIN twice, with
       the mismatch message shown only once the first PIN is complete. One test guessed a label
       ("PIN") the screen never shows; fixed as a test.
-- [ ] Lock, Stock, StockCount, Debts, Ledger, Expenses, Cash, Reports, History, Backup,
-      Settings — ten screens left.
+- [x] **Lock** — `feature/lock/{LockState,LockScreen}.kt`; red 52288185233 → green
+      52288634305 (`6f9bdcd`). Masked digit-only PIN field, Unlock waiting for four digits,
+      lockout after five failed tries saying so instead of accepting a dead tap. `LockState`
+      holds no PIN: verification belongs against the PBKDF2 hash, which is still to be written.
+- [ ] PIN hashing + verification (4 digits, PBKDF2 120,000 iterations) — the rule is in
+      `docs/money-rules.md`; nothing implements it yet, so Lock cannot actually open the app.
+- [ ] Shell wiring: `TuckshopShell` + Home + Sell + the loaders, driven by a state holder, and
+      the one-time import of a 1.1.0 database.
+- [ ] Stock, StockCount, Debts, Ledger, Expenses, Cash, Reports, History, Backup, Settings —
+      ten screens left.
 - [x] **Upgrade path proven** — `data/backup/LegacyBackupCompatibilityTest`; green on its first
       run (52283484987, `8da6474`), no production change needed. It builds `TuckshopBackupPayload`
       from 1.1.0's own entity classes and serialises it with 1.1.0's Moshi setup, so the
