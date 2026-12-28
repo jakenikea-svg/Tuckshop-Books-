@@ -55,7 +55,8 @@ fun TuckshopRoot(
     loadSell: suspend (CurrencyCode, List<SellLine>) -> SellState,
     onSetupSaved: suspend (SetupState) -> Unit,
     onPinEntered: (String) -> Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    ready: (@Composable () -> Unit)? = null
 ) {
     var start by remember { mutableStateOf<Bootstrap?>(null) }
     var setup by remember { mutableStateOf(SetupState()) }
@@ -128,11 +129,17 @@ fun TuckshopRoot(
             modifier = modifier
         )
 
-        else -> TuckshopNavHost(
-            loadHome = loadHome,
-            loadSell = loadSell,
-            modifier = modifier
-        )
+        // The caller may supply the whole shop (database wiring); without it the shell still
+        // renders with the two screens it can build for itself.
+        else -> if (ready != null) {
+            ready()
+        } else {
+            TuckshopNavHost(
+                loadHome = loadHome,
+                loadSell = loadSell,
+                modifier = modifier
+            )
+        }
     }
 }
 
