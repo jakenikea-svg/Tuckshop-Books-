@@ -62,8 +62,10 @@ fun AmountField(
         value = value,
         onValueChange = { typed -> onValueChange(sanitizeAmount(typed)) },
         modifier = modifier.fillMaxWidth(),
-        label = { Text(text = label) },
-        prefix = { Text(text = currency.symbol.trim()) },
+        // The currency sits in the label rather than as a `prefix`: Material 3 only draws a
+        // prefix once the field is focused or filled, so an empty amount field would show no
+        // currency at all — exactly when the owner is deciding what to type.
+        label = { Text(text = "$label (${currency.symbol.trim()})") },
         isError = error != null,
         supportingText = error?.let { message ->
             {

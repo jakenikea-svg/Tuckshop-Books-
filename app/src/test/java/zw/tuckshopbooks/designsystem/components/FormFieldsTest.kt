@@ -65,8 +65,9 @@ class FormFieldsTest {
             )
         }
 
-        compose.onNodeWithText("Price").assertIsDisplayed()
-        compose.onNodeWithText("ZiG").assertIsDisplayed()
+        // Material 3 draws a text-field prefix only once the field is focused or filled, so
+        // the currency is part of the label and is visible on an empty field too.
+        compose.onNodeWithText("Price (ZiG)").assertIsDisplayed()
     }
 
     @Test
@@ -81,7 +82,7 @@ class FormFieldsTest {
             )
         }
 
-        compose.onNodeWithText("Price").performTextInput("12a.5x6")
+        compose.onNodeWithText("Price (US$)").performTextInput("12a.5x6")
 
         compose.onNodeWithText("12.56").assertIsDisplayed()
     }
