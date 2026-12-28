@@ -20,7 +20,10 @@ import zw.tuckshopbooks.money.Money
  * queue waiting and honest enough that the total on screen is the total the books will hold.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+// A real phone-sized window: Robolectric's default viewport is small enough that a list
+// scrolled off it would fail `assertIsDisplayed` for reasons that have nothing to do with
+// the layout an owner sees.
+@Config(sdk = [36], qualifiers = "w411dp-h891dp")
 class SellScreenTest {
 
     @get:Rule
