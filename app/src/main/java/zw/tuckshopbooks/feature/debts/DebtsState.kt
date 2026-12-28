@@ -24,6 +24,13 @@ data class DebtsState(
     val error: String? = null
 ) {
     val isEmpty: Boolean get() = rows.isEmpty()
+
+    val subtitle: String
+        get() = when (rows.size) {
+            0 -> "Nobody owes the shop"
+            1 -> "1 customer owes the shop"
+            else -> "${rows.size} customers owe the shop"
+        }
 }
 
 data class DebtsActions(

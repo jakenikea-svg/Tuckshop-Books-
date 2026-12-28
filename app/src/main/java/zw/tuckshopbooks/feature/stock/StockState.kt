@@ -25,6 +25,17 @@ data class StockState(
 
     val lowCount: Int get() = rows.count { it.isLow }
 
+    /** "1 product", not "1 products" — the subtitle is read at a glance. */
+    val countText: String
+        get() = if (rows.size == 1) "1 product" else "${rows.size} products"
+
+    val lowText: String
+        get() = when (lowCount) {
+            0 -> "none running low"
+            1 -> "1 running low"
+            else -> "$lowCount running low"
+        }
+
     val emptyMessage: String
         get() = if (rows.isEmpty()) "No products yet" else "Nothing matches \"${search.trim()}\""
 
