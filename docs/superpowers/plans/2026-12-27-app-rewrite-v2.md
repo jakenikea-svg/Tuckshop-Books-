@@ -303,7 +303,16 @@ Sell are done; the old `ui/` package is deleted when the last screen moves.
 - [x] **StockCount, Ledger, Backup, Settings** — screens and tests in one commit, green first
       run 52344705862 (`1c40331`). A count cannot be finished until every line has a number;
       the ledger keeps payments as separate lines rather than netting them.
-- [ ] **Wire the ten new screens into `TuckshopNavHost`** — they exist and are tested but the
+- [x] **Wiring mechanism** — `TuckshopNavHost` now takes `slots` (a screen per tab) and
+      `moreLinks` (label + screen behind More), and `feature/shell/MoreScreen` is the list behind
+      the fifth tab; green 52360614391 (`150ea0d`). The shell no longer needs to know what any
+      screen requires. Recommitted after the sandbox rewound the tree mid-push.
+- [ ] **Bind the real screens to loaders** — the mechanism exists; what is left is
+      `ShopLoaders(db, shopId)` (stock and stock count from `LedgerDao.products`, expenses from
+      `expenses`, history and reports from `sales`, cash from `cashSessions`, settings from
+      `shopById` + `primaryUser`) and a `WiredShop` composable that passes them as `slots` and
+      `moreLinks`. Debts still needs a customer loop over `CreditRepository.position`; Backup
+      needs a document picker; Ledger needs a customer-selection flow first. — they exist and are tested but the
       shell still shows "coming in this rewrite" for them, because each needs a loader (stock
       and history straight from `LedgerDao`, debts from `CreditRepository.position`, reports
       from `PeriodMath`, cash from `CashRepository`, backup from `BackupRepository`). This is
