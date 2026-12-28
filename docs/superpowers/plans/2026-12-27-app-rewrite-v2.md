@@ -230,7 +230,10 @@ Each component: failing Compose test (Robolectric) → implementation → commit
       correction: Material 3 draws a text field's `prefix` only when focused or filled, so an
       empty amount field showed no currency. The currency now lives in the label, and the test
       asserts what the screen actually shows.
-- [ ] `DualLedgerCard`, `CashTinRing` — the two remaining components
+- [x] `DualLedgerCard`, `CashTinRing` — red 52277816313 → green 52278233336 (`e33ab5b`).
+      **Phase 3 is complete: twelve components, all tested.** The ring's assertions are on the
+      sentence it carries for a screen reader ("US$48.00 of US$50.00 expected, short by
+      US$2.00"), because decoration is not testable and information is.
 
 ## Phase 4 — screens (dependency order)
 
@@ -239,6 +242,15 @@ Compose test for the state contract, then delete the old screen file. Order: Set
 Lock → Home → Sell → Stock → StockCount → Debts → Ledger → Expenses → Cash → Reports →
 History → Backup → Settings. `MainActivity` switches to `TuckshopNavHost` when Home and
 Sell are done; the old `ui/` package is deleted when the last screen moves.
+
+### Phase 4 progress
+- [x] **Home** — `feature/home/{HomeState,HomeScreen}.kt`; red 52278534793 → green
+      52279342922 (`6c9f15a`). `HomeState` is plain data with two separate currency fields and
+      no total, so no USD+ZiG sum can sneak in; the screen is a pure function of it.
+      A test caught a real usability bug: the Sell button sat below the fold inside a scrolling
+      column and the tap never reached it. It now sits directly under the awning.
+- [ ] Setup, Lock, Sell, Stock, StockCount, Debts, Ledger, Expenses, Cash, Reports, History,
+      Backup, Settings — and the five-tab shell, which is what makes any of this reachable.
 
 ## Phase 5 — parity and release
 
