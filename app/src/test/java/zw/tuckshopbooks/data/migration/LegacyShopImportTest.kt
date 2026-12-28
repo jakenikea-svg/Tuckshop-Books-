@@ -100,11 +100,11 @@ class LegacyShopImportTest {
     }
 
     @Test
-    fun aOneOneZeroShopIsImportedOnFirstLaunch() {
+    fun aOneOneZeroShopIsImportedOnFirstLaunch() = runBlocking {
         seedLegacyShop()
         var safetyCopies = 0
 
-        val outcome = runBlocking { importer.importOnce { safetyCopies++ } }
+        val outcome = importer.importOnce { safetyCopies++ }
 
         assertTrue("Was: $outcome", outcome is LegacyImportOutcome.Imported)
         outcome as LegacyImportOutcome.Imported
@@ -121,10 +121,10 @@ class LegacyShopImportTest {
     }
 
     @Test
-    fun theWholeHistoryCrossesNotJustTheShelf() {
+    fun theWholeHistoryCrossesNotJustTheShelf() = runBlocking {
         seedLegacyShop()
 
-        runBlocking { importer.importOnce { } }
+        importer.importOnce { }
 
         val sale = db.ledgerDao().sales(shopId).single()
         assertEquals("S-0001", sale.saleNumber)
@@ -133,11 +133,11 @@ class LegacyShopImportTest {
     }
 
     @Test
-    fun importingTwiceDoesNotDoubleTheBooks() {
+    fun importingTwiceDoesNotDoubleTheBooks() = runBlocking {
         seedLegacyShop()
-        runBlocking { importer.importOnce { } }
+        importer.importOnce { }
 
-        val second = runBlocking { importer.importOnce { } }
+        val second = importer.importOnce { }
 
         assertEquals(LegacyImportOutcome.AlreadyImported, second)
         assertEquals(1, db.ledgerDao().products(shopId).size)
@@ -145,20 +145,20 @@ class LegacyShopImportTest {
     }
 
     @Test
-    fun aFreshInstallHasNothingToImport() {
-        val outcome = runBlocking { importer.importOnce { } }
+    fun aFreshInstallHasNothingToImport() = runBlocking {
+        val outcome = importer.importOnce { }
 
         assertEquals(LegacyImportOutcome.NothingToImport, outcome)
         assertEquals(0, db.ledgerDao().products(shopId).size)
     }
 
     @Test
-    fun theLegacyBooksAreLeftExactlyAsTheyWere() {
+    fun theLegacyBooksAreLeftExactlyAsTheyWere() = runBlocking {
         seedLegacyShop()
 
-        runBlocking { importer.importOnce { } }
+        importer.importOnce { }
 
-        val legacyProduct = runBlocking { legacyDb.tuckshopDao().getProductById("product-1")!! }
+        val legacyProduct = legacyDb.tuckshopDao().getProductById("product-1")!!
         assertEquals(12, legacyProduct.quantity)
         assertEquals(100L, legacyProduct.sellingPriceMinor)
     }
