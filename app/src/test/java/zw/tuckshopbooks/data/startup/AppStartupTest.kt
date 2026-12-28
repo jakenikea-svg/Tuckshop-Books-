@@ -20,7 +20,6 @@ import zw.tuckshopbooks.data.local.TuckshopDatabase
 import zw.tuckshopbooks.data.migration.LegacyDatabaseReader
 import zw.tuckshopbooks.data.prefs.BookPrefs
 import zw.tuckshopbooks.data.security.PinHasher
-import zw.tuckshopbooks.feature.setup.SetupState
 import zw.tuckshopbooks.money.CurrencyCode
 import zw.tuckshopbooks.data.local.ProductEntity as LegacyProduct
 import zw.tuckshopbooks.data.local.ShopEntity as LegacyShop
@@ -77,13 +76,12 @@ class AppStartupTest {
         legacyDb.close()
     }
 
-    private fun setupState() = SetupState(
+    private fun newShop() = NewShop(
         ownerName = "Memory Chikafu",
         shopName = "KwaMemory Tuckshop",
         phone = "0771 000 000",
-        defaultCurrency = CurrencyCode.USD,
-        pin = "1234",
-        confirmPin = "1234"
+        currency = CurrencyCode.USD,
+        pin = "1234"
     )
 
     @Test
@@ -97,7 +95,7 @@ class AppStartupTest {
 
     @Test
     fun openingAShopStoresTheShopkeeperAndTheShop() = runBlocking {
-        val state = startup.createShop(setupState())
+        val state = startup.createShop(newShop())
 
         assertTrue(state.hasShop)
         assertEquals("KwaMemory Tuckshop", state.shopName)
@@ -110,7 +108,7 @@ class AppStartupTest {
 
     @Test
     fun thePinIsStoredAsAHashAndNotAsTheFourDigits() = runBlocking {
-        startup.createShop(setupState())
+        startup.createShop(newShop())
 
         val stored = prefs.pinHash()!!
         assertNotEquals("1234", stored)
@@ -121,7 +119,7 @@ class AppStartupTest {
 
     @Test
     fun theNextLaunchAsksForThePinItWasGiven() = runBlocking {
-        startup.createShop(setupState())
+        startup.createShop(newShop())
 
         val second = startup.bootstrap()
 

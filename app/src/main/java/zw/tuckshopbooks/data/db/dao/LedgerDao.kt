@@ -159,6 +159,13 @@ interface LedgerDao {
     @Query("SELECT * FROM shops WHERE id = :id")
     suspend fun shopById(id: String): ShopEntity?
 
+    /** How many shops exist — 0 means this phone has never had a 2.0 shop. */
+    @Query("SELECT COUNT(*) FROM shops")
+    suspend fun shopCount(): Int
+
+    @Query("SELECT * FROM shops WHERE isActive = 1 LIMIT 1")
+    suspend fun activeShop(): ShopEntity?
+
     @Query("SELECT * FROM users LIMIT 1")
     suspend fun primaryUser(): UserEntity?
 
