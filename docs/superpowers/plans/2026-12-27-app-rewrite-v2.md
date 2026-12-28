@@ -249,8 +249,17 @@ Sell are done; the old `ui/` package is deleted when the last screen moves.
       no total, so no USD+ZiG sum can sneak in; the screen is a pure function of it.
       A test caught a real usability bug: the Sell button sat below the fold inside a scrolling
       column and the tap never reached it. It now sits directly under the awning.
-- [ ] Setup, Lock, Sell, Stock, StockCount, Debts, Ledger, Expenses, Cash, Reports, History,
-      Backup, Settings — and the five-tab shell, which is what makes any of this reachable.
+- [x] **Sell** — `feature/sell/{SellState,SellScreen}.kt`; red 52280069509 → green
+      52280479363 (`4f0122a`). One currency per basket, every total derived, Charge pinned above
+      the bottom edge. Test viewport is now a real phone size (411x891 dp): Robolectric's default
+      is small enough to fail "displayed" assertions for reasons unrelated to layout.
+- [x] **Shell** — `feature/shell/TuckshopShell.kt`; red 52280858325 → green 52281523232
+      (`4109300`). Five tabs in 1.1.0's words; content is handed the selected tab, so the shell
+      needs no navigation graph. One fixture bug: the fake content echoed the tab labels, so
+      "Home" existed twice and the matcher refused the ambiguity.
+- [ ] Setup, Lock, Stock, StockCount, Debts, Ledger, Expenses, Cash, Reports, History, Backup,
+      Settings — eleven screens left. Nothing yet wires the shell and these screens into
+      `MainActivity`; the 1.1.0 UI still runs.
 
 ## Phase 5 — parity and release
 
