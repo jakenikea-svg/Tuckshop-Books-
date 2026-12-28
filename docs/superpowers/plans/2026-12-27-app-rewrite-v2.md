@@ -270,10 +270,29 @@ Sell are done; the old `ui/` package is deleted when the last screen moves.
       52288634305 (`6f9bdcd`). Masked digit-only PIN field, Unlock waiting for four digits,
       lockout after five failed tries saying so instead of accepting a dead tap. `LockState`
       holds no PIN: verification belongs against the PBKDF2 hash, which is still to be written.
-- [ ] PIN hashing + verification (4 digits, PBKDF2 120,000 iterations) — the rule is in
-      `docs/money-rules.md`; nothing implements it yet, so Lock cannot actually open the app.
-- [ ] Shell wiring: `TuckshopShell` + Home + Sell + the loaders, driven by a state holder, and
-      the one-time import of a 1.1.0 database.
+- [x] **PIN hashing + verification** — `data/security/PinHasher`; red 52289254288 → green
+      52289649878. PBKDF2-SHA256 at 120,000 iterations with a fresh 16-byte salt per record,
+      stored as `pbkdf2-sha256$iterations$salt$hash` so the count can be raised later without
+      invalidating PINs already stored. Verification is constant-time; a record that does not
+      parse fails closed instead of throwing in a login path.
+- [x] **Shell wiring** — `feature/nav/TuckshopNavHost`; red 52290042232 → green 52290913262.
+      Tab state, both loaders and the basket are connected: Home shows what its loader returned,
+      switching to Sell loads the shelf, a tap adds to the basket (or raises the line), Charge
+      reaches the caller, and an unbuilt tab says so instead of showing a blank. The basket sits
+      above the screens so switching tabs cannot discard a half-built sale; switching currency
+      clears it, because 2.0 has no exchange rate to re-price a USD line into ZiG.
+- [x] **One-time import of a 1.1.0 database** — `data/migration/{LegacyShopImporter,LegacyDatabaseReader}`;
+      red 52329371974 (did not compile) → 52329778844 (red for the stated reason) → green
+      52330306861 (`95df7a9`). The reader writes the live 1.1.0 database out in 1.1.0's own
+      backup format rather than mapping entities table by table, so there is one description of
+      what 1.1.0 looked like; the import guard is the 2.0 database itself (a flag could drift),
+      because `restore` replaces everything and a second run would wipe a week of 2.0 sales. A
+      read or parse failure writes nothing and reports `Failed`, leaving 1.1.0 as the app of
+      record.
+      Two self-inflicted CI failures, both in the test: Room reads are `suspend` and the
+      assertions sat outside `runBlocking`; and the sandbox rewound the tree mid-push, which put
+      a 100-commit history behind a commit that re-added every file (recovered by resetting to
+      the remote tip and re-committing the two new files).
 - [ ] Stock, StockCount, Debts, Ledger, Expenses, Cash, Reports, History, Backup, Settings —
       ten screens left.
 - [x] **Upgrade path proven** — `data/backup/LegacyBackupCompatibilityTest`; green on its first
@@ -281,11 +300,12 @@ Sell are done; the old `ui/` package is deleted when the last screen moves.
       from 1.1.0's own entity classes and serialises it with 1.1.0's Moshi setup, so the
       "1.1.0 files import" claim rests on 1.1.0's serializer rather than on a fixture I wrote.
       Stated plainly because it is a characterisation test, not a red-green cycle.
-- [ ] **Wiring `MainActivity` — deliberately not done yet.** The 2.0 database is a separate file
-      (`tuckshop_books_v2.db`) with no shop in it, and there is no Setup screen to create one;
-      switching the entry point now would show an empty Home to a new owner and lose a 1.1.0
-      owner's books. Order that is safe: Setup → Lock → shell wiring → one-time import of the
-      1.1.0 database.
+- [ ] **Wiring `MainActivity` — deliberately not done yet.** Setup, Lock, the shell and the
+      import now all exist, so the remaining work is the composition root: build the 2.0
+      database, run `LegacyShopImporter.importOnce` before the first frame, read the PIN hash
+      from preferences rather than the "no PIN set" shortcut, and switch the entry point. Until
+      that exists, switching `MainActivity` would show an empty Home to a new owner and strand
+      a 1.1.0 owner's books, so 1.1.0 remains the app of record.
 
 ## Phase 5 — parity and release
 
