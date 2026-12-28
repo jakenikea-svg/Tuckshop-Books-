@@ -39,7 +39,8 @@ class SetupScreenTest {
 
         compose.onNodeWithText("Your name").assertIsDisplayed()
         compose.onNodeWithText("Shop name").assertIsDisplayed()
-        compose.onNodeWithText("PIN").assertIsDisplayed()
+        compose.onNodeWithText("PIN (4 digits)").assertIsDisplayed()
+        compose.onNodeWithText("PIN again").assertIsDisplayed()
     }
 
     @Test
