@@ -223,8 +223,14 @@ Each component: failing Compose test (Robolectric) → implementation → commit
       (`e317bd3`), nine Compose cases. Compose testing under Robolectric works with no extra
       config: `createComposeRule` + `ui-test-junit4` on `testImplementation` and
       `ui-test-manifest` on `debugImplementation` were already in place.
-- [ ] `DualLedgerCard`, `CashTinRing`, `PrimaryButton`, `SecondaryButton`, `DangerButton`,
-      `FormField`, `AmountField`, `VarianceRow`, `SectionCard`
+- [x] `PrimaryButton`, `SecondaryButton`, `DangerButton`, `SectionCard`, `VarianceRow` —
+      red 52272126402 → green 52272619133 (`25892a0`). Buttons are ≥56 dp; the danger button is
+      the only red one because it is the only action an owner cannot simply undo.
+- [x] `FormField`, `AmountField` — red 52273050602 → green 52273849992 (`87bfbdb`), after one
+      correction: Material 3 draws a text field's `prefix` only when focused or filled, so an
+      empty amount field showed no currency. The currency now lives in the label, and the test
+      asserts what the screen actually shows.
+- [ ] `DualLedgerCard`, `CashTinRing` — the two remaining components
 
 ## Phase 4 — screens (dependency order)
 
