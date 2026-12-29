@@ -69,7 +69,7 @@ app makes **no network requests**.
 | Timezone | Africa/Harare for all day boundaries and timestamps |
 | Storage | On-device only; JSON backup file is the portability story |
 | Tests | 34 unit + Robolectric tests across 5 suites, green on CI |
-| Licence | **None granted yet** — see [Licence](#licence) |
+| Licence | MIT — see [LICENSE](LICENSE) |
 
 ## Screens
 
@@ -248,10 +248,8 @@ the [Code of Conduct](CODE_OF_CONDUCT.md). Security issues: please follow
 
 ## Licence
 
-**No licence has been granted.** The source is public for reference, but all rights
-are reserved — you may not redistribute or ship it without the owner's permission.
-If you would like to use it, open an issue and ask; adding a licence is a one-file
-change once the owner decides which one.
+MIT — see [LICENSE](LICENSE). Granted by the owner on 2026-12-29; before that the
+source was public for reference only, with all rights reserved.
 
 ## Credits
 

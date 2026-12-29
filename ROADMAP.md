@@ -36,8 +36,6 @@ Gaps that are small enough to be the next thing a contributor picks up:
 4. **Screenshots in the README.** The app is finished enough to show. Capture the
    six key screens on a real device and add them under `docs/screenshots/` — see
    [`CONTRIBUTING.md`](CONTRIBUTING.md#if-you-want-to-help).
-5. **A licence.** The repository currently grants none; anyone who wants to use or
-   fork it has to ask. Picking one is a single file plus a README line.
 
 ## Later
 

@@ -133,6 +133,6 @@ Settings-page only.
 
 Recorded here so nobody re-checks it: `default_branch` is `main`, the primary language
 detects as Kotlin, Issues are enabled, the repository is public (`visibility: public`), the detected
-language is Kotlin, and no licence is declared — matching the [licence section of the README](../README.md#licence).
-Adding an actual licence file is a deliberate decision for the owner, not a missing
-setting.
+language is Kotlin, and the licence is MIT — see [LICENSE](../LICENSE) and the
+[licence section of the README](../README.md#licence). The owner granted MIT on
+2026-12-29; before that no licence was declared.
