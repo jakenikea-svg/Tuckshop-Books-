@@ -6,6 +6,7 @@ import zw.tuckshopbooks.data.backup.BackupRepository
 import zw.tuckshopbooks.data.db.LedgerDatabase
 import zw.tuckshopbooks.data.db.entity.ShopEntity
 import zw.tuckshopbooks.data.db.entity.UserEntity
+import zw.tuckshopbooks.data.migration.LegacyImportOutcome
 import zw.tuckshopbooks.data.migration.LegacyShopImporter
 import zw.tuckshopbooks.data.migration.LegacyDatabaseReader
 import zw.tuckshopbooks.data.prefs.BookPrefs
@@ -16,7 +17,8 @@ import zw.tuckshopbooks.money.CurrencyCode
 data class StartState(
     val hasShop: Boolean = false,
     val hasPin: Boolean = false,
-    val shopName: String = ""
+    val shopName: String = "",
+    val legacyImportBlocked: Boolean = false
 )
 
 /** The five things Setup collects, as the data layer wants them. */
@@ -49,7 +51,7 @@ class AppStartup(
     suspend fun bootstrap(): StartState {
         // No safety copy: this only ever runs while 2.0 has no books, so there is nothing to
         // overwrite. The importer refuses to run again once a shop exists.
-        LegacyShopImporter(legacy, backup) { dao.shopCount() > 0 }.importOnce { }
+        val importOutcome = LegacyShopImporter(legacy, backup) { dao.shopCount() > 0 }.importOnce { }
 
         val shop = dao.activeShop()
         if (shop != null) prefs.saveActiveShopId(shop.id)
@@ -57,7 +59,8 @@ class AppStartup(
         return StartState(
             hasShop = shop != null,
             hasPin = prefs.pinHash() != null,
-            shopName = shop?.name ?: ""
+            shopName = shop?.name ?: "",
+            legacyImportBlocked = importOutcome is LegacyImportOutcome.Failed
         )
     }
 
