@@ -1,6 +1,8 @@
 package zw.tuckshopbooks.feature.root
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -31,7 +33,8 @@ import zw.tuckshopbooks.money.CurrencyCode
 data class Bootstrap(
     val hasShop: Boolean = false,
     val hasPin: Boolean = false,
-    val shopName: String = ""
+    val shopName: String = "",
+    val legacyImportBlocked: Boolean = false
 )
 
 private const val WRONG_PIN = "That PIN is not right. Try again."
@@ -74,6 +77,8 @@ fun TuckshopRoot(
     val current = start
     when {
         current == null -> Opening()
+
+        current.legacyImportBlocked -> ImportBlocked(modifier)
 
         !current.hasShop -> SetupScreen(
             state = setup,
@@ -139,6 +144,23 @@ fun TuckshopRoot(
                 loadSell = loadSell,
                 modifier = modifier
             )
+        }
+    }
+}
+
+@Composable
+private fun ImportBlocked(modifier: Modifier) {
+    Box(
+        modifier = modifier.fillMaxSize().padding(TuckshopSpace.md),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(TuckshopSpace.sm),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(text = "We couldn't safely import your existing books.")
+            Text(text = "Your original books were not changed. Setup is paused to avoid opening a blank shop.")
+            Text(text = "Close and reopen the app to retry. Do not clear its storage.")
         }
     }
 }

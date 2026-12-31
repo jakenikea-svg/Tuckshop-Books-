@@ -57,7 +57,8 @@ class MainActivity : ComponentActivity() {
                         Bootstrap(
                             hasShop = state.hasShop,
                             hasPin = state.hasPin,
-                            shopName = state.shopName
+                            shopName = state.shopName,
+                            legacyImportBlocked = state.legacyImportBlocked
                         )
                     },
                     loadHome = {
