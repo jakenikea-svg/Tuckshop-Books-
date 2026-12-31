@@ -70,6 +70,15 @@ class TuckshopRootTest {
     }
 
     @Test
+    fun aFailedUpgradeImportDoesNotOfferBlankSetup() {
+        setRoot(Bootstrap(hasShop = false, legacyImportBlocked = true))
+
+        compose.onNodeWithText("We couldn't safely import your existing books.").assertIsDisplayed()
+        compose.onNodeWithText("Your original books were not changed. Setup is paused to avoid opening a blank shop.").assertIsDisplayed()
+        compose.onNodeWithText("Open the shop").assertDoesNotExist()
+    }
+
+    @Test
     fun aShopWithNoPinGoesStraightToTheBooks() {
         // 1.1.0 stored a PIN, so this case is a shop whose PIN predates the hash — it is opened
         // rather than locked out, which is the same decision 1.1.0 made.

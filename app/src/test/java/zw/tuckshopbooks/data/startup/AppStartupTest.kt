@@ -158,4 +158,15 @@ class AppStartupTest {
         // 1.1.0's PIN was never hashed, so 2.0 cannot ask for it and does not pretend to.
         assertFalse(state.hasPin)
     }
+
+    @Test
+    fun aFailedLegacyReadBlocksSetupInsteadOfOpeningAnEmptyShop() = runBlocking {
+        legacyDb.close()
+
+        val state = startup.bootstrap()
+
+        assertTrue(state.legacyImportBlocked)
+        assertFalse(state.hasShop)
+        assertEquals(0, db.ledgerDao().shopCount())
+    }
 }
