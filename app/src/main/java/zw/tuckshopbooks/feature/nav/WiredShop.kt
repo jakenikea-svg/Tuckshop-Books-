@@ -134,7 +134,7 @@ private fun StockTab(db: LedgerDatabase, shopId: String, loaders: ShopLoaders, c
                         val lowStockLevel = draft.lowStockLevel.toIntOrNull()
                             ?: throw IllegalArgumentException("Enter a whole low-stock level.")
                         val actorUserId = db.ledgerDao().primaryUser()?.id ?: "owner"
-                        stockRepository.addProduct(
+                        val added = stockRepository.addProduct(
                             shopId = shopId,
                             actorUserId = actorUserId,
                             name = draft.name,
@@ -146,10 +146,9 @@ private fun StockTab(db: LedgerDatabase, shopId: String, loaders: ShopLoaders, c
                             openingQuantity = openingQuantity,
                             lowStockLevel = lowStockLevel
                         )
-                        state = loaders.stock().copy(
-                            search = search,
-                            notice = "${draft.name.trim()} added to the shelf."
-                        )
+                        // The transaction is already committed. Update the visible shelf from its
+                        // return value instead of making a fallible read look like a failed save.
+                        state = state.withAddedProduct(added.id, added.name, added.quantity)
                     } catch (failure: IllegalArgumentException) {
                         state = state.copy(isSaving = false, error = failure.message ?: "Check the product details.")
                     } catch (_: Exception) {
