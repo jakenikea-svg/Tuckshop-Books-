@@ -18,7 +18,7 @@ import java.io.File
 import kotlinx.coroutines.launch
 import zw.tuckshopbooks.data.backup.BackupRepository
 import zw.tuckshopbooks.data.db.LedgerDatabase
-import zw.tuckshopbooks.data.repository.StockRepository
+import zw.tuckshopbooks.data.repository.ProductCreationRepository
 import zw.tuckshopbooks.designsystem.TuckshopSpace
 import zw.tuckshopbooks.designsystem.components.SecondaryButton
 import zw.tuckshopbooks.feature.backup.BackupActions
@@ -102,7 +102,7 @@ private fun StockTab(db: LedgerDatabase, shopId: String, loaders: ShopLoaders, c
     var state by remember { mutableStateOf(StockState()) }
     var search by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-    val stockRepository = remember(db, clock) { StockRepository(db, clock) }
+    val stockRepository = remember(db, clock) { ProductCreationRepository(db, clock) }
     LaunchedEffect(Unit) { state = loaders.stock() }
 
     StockScreen(
