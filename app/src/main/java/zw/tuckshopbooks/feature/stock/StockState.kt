@@ -12,12 +12,28 @@ data class StockRow(
     val onHandText: String get() = "$onHand on hand"
 }
 
+/** Editable fields for a new product; prices remain text until the money layer parses them. */
+data class StockProductDraft(
+    val name: String = "",
+    val category: String = "General",
+    val unit: String = "Piece",
+    val currency: CurrencyCode = CurrencyCode.USD,
+    val costPrice: String = "",
+    val sellingPrice: String = "",
+    val openingQuantity: String = "0",
+    val lowStockLevel: String = "5"
+)
+
 data class StockState(
     val currency: CurrencyCode = CurrencyCode.USD,
     val rows: List<StockRow> = emptyList(),
     val search: String = "",
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val isAddingProduct: Boolean = false,
+    val isSaving: Boolean = false,
+    val draft: StockProductDraft = StockProductDraft(),
+    val notice: String? = null
 ) {
     /** Filtered by what the shopkeeper typed; the full list is kept so clearing it restores. */
     val visibleRows: List<StockRow>
@@ -48,5 +64,8 @@ data class StockState(
 data class StockActions(
     val onSearchChange: (String) -> Unit = {},
     val onAddProduct: () -> Unit = {},
-    val onOpenProduct: (String) -> Unit = {}
+    val onOpenProduct: (String) -> Unit = {},
+    val onDraftChange: (StockProductDraft) -> Unit = {},
+    val onSaveProduct: (StockProductDraft) -> Unit = {},
+    val onCancelAdd: () -> Unit = {}
 )
