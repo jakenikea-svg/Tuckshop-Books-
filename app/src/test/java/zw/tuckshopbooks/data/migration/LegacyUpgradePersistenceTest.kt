@@ -16,8 +16,10 @@ import zw.tuckshopbooks.data.backup.BackupRepository
 import zw.tuckshopbooks.data.db.LedgerDatabase
 import zw.tuckshopbooks.data.local.TuckshopDatabase
 import zw.tuckshopbooks.data.local.CustomerEntity as LegacyCustomer
+import zw.tuckshopbooks.data.local.PaymentEntity as LegacyPayment
 import zw.tuckshopbooks.data.local.ProductEntity as LegacyProduct
 import zw.tuckshopbooks.data.local.SaleEntity as LegacySale
+import zw.tuckshopbooks.data.local.SaleItemEntity as LegacySaleItem
 import zw.tuckshopbooks.data.local.ShopEntity as LegacyShop
 import zw.tuckshopbooks.data.local.UserEntity as LegacyUser
 
@@ -94,6 +96,32 @@ class LegacyUpgradePersistenceTest {
                     totalMinor = 200
                 )
             )
+            dao.insertSaleItems(
+                listOf(
+                    LegacySaleItem(
+                        id = "upgrade-sale-item",
+                        saleId = "upgrade-sale",
+                        productId = "upgrade-product",
+                        productName = "Milk",
+                        quantity = 2,
+                        costPriceMinor = 60,
+                        sellingPriceMinor = 100,
+                        lineTotalMinor = 200
+                    )
+                )
+            )
+            dao.insertPayments(
+                listOf(
+                    LegacyPayment(
+                        id = "upgrade-payment",
+                        shopId = shopId,
+                        saleId = "upgrade-sale",
+                        amountMinor = 200,
+                        currency = "USD",
+                        paymentMethod = "CASH"
+                    )
+                )
+            )
         } finally {
             legacy.close()
         }
@@ -133,6 +161,12 @@ class LegacyUpgradePersistenceTest {
             assertEquals(12, dao.products(shopId).single().quantity)
             assertEquals("Tendai", dao.customers(shopId).single().name)
             assertEquals("S-0001", dao.sales(shopId).single().saleNumber)
+            assertEquals(200L, dao.sales(shopId).single().totalMinor)
+            assertEquals("Milk", dao.saleItemsForShop(shopId).single().productName)
+            assertEquals(2, dao.saleItemsForShop(shopId).single().quantity)
+            assertEquals(200L, dao.saleItemsForShop(shopId).single().lineTotalMinor)
+            assertEquals(200L, dao.shopPayments(shopId).single().amountMinor)
+            assertEquals("upgrade-sale", dao.shopPayments(shopId).single().saleId)
 
             val repeatedImport = LegacyShopImporter(
                 reader = LegacyDatabaseReader(reopenedLegacy.tuckshopDao()),
