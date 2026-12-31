@@ -4,7 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -70,7 +70,7 @@ class StockScreenTest {
         compose.onNodeWithText("Search the shelf").performTextInput("sug")
 
         compose.onNodeWithText("Sugar").assertIsDisplayed()
-        compose.onNodeWithText("Milk").assertDoesNotExist()
+        assertEquals(0, compose.onAllNodesWithText("Milk").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -134,6 +134,6 @@ class StockScreenTest {
         compose.onNodeWithText("Cancel").performClick()
 
         compose.onNodeWithText("Milk").assertIsDisplayed()
-        compose.onNodeWithText("Save product").assertDoesNotExist()
+        assertEquals(0, compose.onAllNodesWithText("Save product").fetchSemanticsNodes().size)
     }
 }
