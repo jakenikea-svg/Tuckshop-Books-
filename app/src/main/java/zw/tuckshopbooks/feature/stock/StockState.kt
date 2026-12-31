@@ -55,6 +55,18 @@ data class StockState(
     val emptyMessage: String
         get() = if (rows.isEmpty()) "No products yet" else "Nothing matches \"${search.trim()}\""
 
+    /** Reflect a committed create locally; a later screen refresh must not make it look unsaved. */
+    fun withAddedProduct(id: String, name: String, onHand: Int): StockState {
+        val row = StockRow(id = id, name = name, onHand = onHand)
+        return copy(
+            rows = (rows.filterNot { it.id == id } + row).sortedBy { it.name },
+            isAddingProduct = false,
+            isSaving = false,
+            error = null,
+            notice = "$name added to the shelf."
+        )
+    }
+
     companion object {
         /** At or below this, the row is called out rather than left for the count sheet. */
         const val LOW_STOCK_THRESHOLD = 5
