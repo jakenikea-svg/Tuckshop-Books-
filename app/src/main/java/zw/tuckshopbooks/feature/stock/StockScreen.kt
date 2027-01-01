@@ -15,25 +15,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import zw.tuckshopbooks.designsystem.TuckshopSpace
+import zw.tuckshopbooks.designsystem.components.AmountField
 import zw.tuckshopbooks.designsystem.components.AwningHeader
 import zw.tuckshopbooks.designsystem.components.EmptyState
 import zw.tuckshopbooks.designsystem.components.FormField
 import zw.tuckshopbooks.designsystem.components.PrimaryButton
+import zw.tuckshopbooks.designsystem.components.SecondaryButton
 import zw.tuckshopbooks.designsystem.components.SectionCard
+import zw.tuckshopbooks.money.CurrencyCode
 
-/**
- * Everything on the shelf, searchable, with the products running out called out.
- *
- * The search field sits above the list rather than behind an icon because a tuckshop owner
- * holds the phone in one hand while a customer waits, and hiding the way to find a product
- * behind a tap is how a queue forms.
- */
+/** Everything on the shelf, searchable, with an audited way to add new products. */
 @Composable
 fun StockScreen(
     state: StockState,
     actions: StockActions,
     modifier: Modifier = Modifier
 ) {
+    if (state.isAddingProduct) {
+        AddProductScreen(state = state, actions = actions, modifier = modifier)
+        return
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         AwningHeader(
             title = "Stock",
@@ -48,6 +50,7 @@ fun StockScreen(
             modifier = Modifier.fillMaxSize().padding(TuckshopSpace.md),
             verticalArrangement = Arrangement.spacedBy(TuckshopSpace.md)
         ) {
+            state.notice?.let { Text(text = it, color = MaterialTheme.colorScheme.primary) }
             FormField(
                 label = "Search the shelf",
                 value = state.search,
@@ -73,6 +76,64 @@ fun StockScreen(
             }
 
             PrimaryButton(label = "Add product", onClick = actions.onAddProduct)
+        }
+    }
+}
+
+@Composable
+private fun AddProductScreen(state: StockState, actions: StockActions, modifier: Modifier) {
+    val draft = state.draft
+    Column(modifier = modifier.fillMaxSize()) {
+        AwningHeader(title = "Add product", subtitle = "Put a new item on the shelf")
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(TuckshopSpace.md),
+            verticalArrangement = Arrangement.spacedBy(TuckshopSpace.sm)
+        ) {
+            FormField("Product name", draft.name, { actions.onDraftChange(draft.copy(name = it)) })
+            FormField("Category", draft.category, { actions.onDraftChange(draft.copy(category = it)) })
+            FormField("Unit", draft.unit, { actions.onDraftChange(draft.copy(unit = it)) })
+            Row(horizontalArrangement = Arrangement.spacedBy(TuckshopSpace.sm)) {
+                listOf(CurrencyCode.USD, CurrencyCode.ZIG).forEach { currency ->
+                    SecondaryButton(
+                        label = if (draft.currency == currency) "✓ ${currency.code}" else currency.code,
+                        onClick = {
+                            actions.onDraftChange(
+                                draft.copy(currency = currency, costPrice = "", sellingPrice = "")
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            AmountField(
+                label = "Cost price",
+                value = draft.costPrice,
+                onValueChange = { actions.onDraftChange(draft.copy(costPrice = it)) },
+                currency = draft.currency
+            )
+            AmountField(
+                label = "Selling price",
+                value = draft.sellingPrice,
+                onValueChange = { actions.onDraftChange(draft.copy(sellingPrice = it)) },
+                currency = draft.currency
+            )
+            FormField(
+                label = "Opening quantity",
+                value = draft.openingQuantity,
+                onValueChange = { actions.onDraftChange(draft.copy(openingQuantity = it.filter(Char::isDigit))) }
+            )
+            FormField(
+                label = "Low-stock alert at",
+                value = draft.lowStockLevel,
+                onValueChange = { actions.onDraftChange(draft.copy(lowStockLevel = it.filter(Char::isDigit))) }
+            )
+            state.error?.let { Text(text = it, color = MaterialTheme.colorScheme.error) }
+            PrimaryButton(
+                label = if (state.isSaving) "Saving…" else "Save product",
+                onClick = { actions.onSaveProduct(draft) },
+                enabled = !state.isSaving
+            )
+            SecondaryButton(label = "Cancel", onClick = actions.onCancelAdd, enabled = !state.isSaving)
         }
     }
 }

@@ -11,6 +11,8 @@ tracks the current branch and is updated as features land.
 
 ### Added
 
+- Stock screen product creation: validate and save a product with opening stock
+  in one transaction, including audit and sync-queue records.
 - `docs/` documentation set: [`README.md`](docs/README.md) (index),
   [`architecture.md`](docs/architecture.md) (layers, write path, threading, storage,
   decisions and their cost), [`money-rules.md`](docs/money-rules.md) (every formula,

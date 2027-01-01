@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -69,7 +70,7 @@ class StockScreenTest {
         compose.onNodeWithText("Search the shelf").performTextInput("sug")
 
         compose.onNodeWithText("Sugar").assertIsDisplayed()
-        compose.onNodeWithText("Milk").assertDoesNotExist()
+        assertEquals(0, compose.onAllNodesWithText("Milk").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -97,5 +98,42 @@ class StockScreenTest {
         compose.onNodeWithText("Milk").performClick()
 
         assertEquals("milk", opened)
+    }
+
+    @Test
+    fun addProductOpensARealEntryForm() {
+        compose.setContent {
+            var state by remember { mutableStateOf(StockState(rows = rows)) }
+            StockScreen(
+                state = state,
+                actions = StockActions(onAddProduct = { state = state.copy(isAddingProduct = true) })
+            )
+        }
+
+        compose.onNodeWithText("Add product").performClick()
+
+        compose.onNodeWithText("Product name").assertIsDisplayed()
+        compose.onNodeWithText("Selling price (US$)").assertIsDisplayed()
+        compose.onNodeWithText("Save product").assertIsDisplayed()
+    }
+
+    @Test
+    fun addProductCanBeCancelledWithoutChangingTheShelf() {
+        compose.setContent {
+            var state by remember { mutableStateOf(StockState(rows = rows)) }
+            StockScreen(
+                state = state,
+                actions = StockActions(
+                    onAddProduct = { state = state.copy(isAddingProduct = true) },
+                    onCancelAdd = { state = state.copy(isAddingProduct = false, error = null) }
+                )
+            )
+        }
+
+        compose.onNodeWithText("Add product").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+
+        compose.onNodeWithText("Milk").assertIsDisplayed()
+        assertEquals(0, compose.onAllNodesWithText("Save product").fetchSemanticsNodes().size)
     }
 }

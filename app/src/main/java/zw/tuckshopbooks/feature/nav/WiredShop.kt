@@ -18,6 +18,7 @@ import java.io.File
 import kotlinx.coroutines.launch
 import zw.tuckshopbooks.data.backup.BackupRepository
 import zw.tuckshopbooks.data.db.LedgerDatabase
+import zw.tuckshopbooks.data.repository.ProductCreationRepository
 import zw.tuckshopbooks.designsystem.TuckshopSpace
 import zw.tuckshopbooks.designsystem.components.SecondaryButton
 import zw.tuckshopbooks.feature.backup.BackupActions
@@ -49,8 +50,10 @@ import zw.tuckshopbooks.feature.settings.SettingsState
 import zw.tuckshopbooks.feature.shell.MoreLink
 import zw.tuckshopbooks.feature.shell.TuckshopTab
 import zw.tuckshopbooks.feature.stock.StockActions
+import zw.tuckshopbooks.feature.stock.StockProductDraft
 import zw.tuckshopbooks.feature.stock.StockScreen
 import zw.tuckshopbooks.feature.stock.StockState
+import zw.tuckshopbooks.money.Money
 import zw.tuckshopbooks.feature.stockcount.StockCountActions
 import zw.tuckshopbooks.feature.stockcount.StockCountScreen
 import zw.tuckshopbooks.feature.stockcount.StockCountState
@@ -79,7 +82,7 @@ fun WiredShop(
         loadSell = { currency, basket -> SellStateLoader(db).load(shopId, currency, basket) },
         modifier = modifier,
         slots = mapOf(
-            TuckshopTab.STOCK to { StockTab(loaders) },
+            TuckshopTab.STOCK to { StockTab(db, shopId, loaders, clock) },
             TuckshopTab.DEBTS to { DebtsTab(loaders) }
         ),
         moreLinks = listOf(
@@ -95,14 +98,65 @@ fun WiredShop(
 }
 
 @Composable
-private fun StockTab(loaders: ShopLoaders) {
-    var loaded by remember { mutableStateOf(StockState()) }
+private fun StockTab(db: LedgerDatabase, shopId: String, loaders: ShopLoaders, clock: () -> Long) {
+    var state by remember { mutableStateOf(StockState()) }
     var search by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) { loaded = loaders.stock() }
+    val scope = rememberCoroutineScope()
+    val stockRepository = remember(db, clock) { ProductCreationRepository(db, clock) }
+    LaunchedEffect(Unit) { state = loaders.stock() }
 
     StockScreen(
-        state = loaded.copy(search = search),
-        actions = StockActions(onSearchChange = { search = it })
+        state = state.copy(search = search),
+        actions = StockActions(
+            onSearchChange = { search = it },
+            onAddProduct = {
+                state = state.copy(
+                    isAddingProduct = true,
+                    error = null,
+                    notice = null,
+                    draft = StockProductDraft(currency = state.currency)
+                )
+            },
+            onDraftChange = { draft -> state = state.copy(draft = draft, error = null) },
+            onCancelAdd = {
+                state = state.copy(isAddingProduct = false, isSaving = false, error = null)
+            },
+            onSaveProduct = { draft ->
+                if (!state.isSaving) scope.launch {
+                    state = state.copy(isSaving = true, error = null)
+                    try {
+                        val cost = Money.parse(draft.costPrice, draft.currency)
+                            ?: throw IllegalArgumentException("Enter a valid cost price.")
+                        val selling = Money.parse(draft.sellingPrice, draft.currency)
+                            ?: throw IllegalArgumentException("Enter a valid selling price.")
+                        val openingQuantity = draft.openingQuantity.toIntOrNull()
+                            ?: throw IllegalArgumentException("Enter a whole opening quantity.")
+                        val lowStockLevel = draft.lowStockLevel.toIntOrNull()
+                            ?: throw IllegalArgumentException("Enter a whole low-stock level.")
+                        val actorUserId = db.ledgerDao().primaryUser()?.id ?: "owner"
+                        val added = stockRepository.addProduct(
+                            shopId = shopId,
+                            actorUserId = actorUserId,
+                            name = draft.name,
+                            category = draft.category,
+                            unit = draft.unit,
+                            currency = draft.currency,
+                            costPriceMinor = cost.minor,
+                            sellingPriceMinor = selling.minor,
+                            openingQuantity = openingQuantity,
+                            lowStockLevel = lowStockLevel
+                        )
+                        // The transaction is already committed. Update the visible shelf from its
+                        // return value instead of making a fallible read look like a failed save.
+                        state = state.withAddedProduct(added.id, added.name, added.quantity)
+                    } catch (failure: IllegalArgumentException) {
+                        state = state.copy(isSaving = false, error = failure.message ?: "Check the product details.")
+                    } catch (_: Exception) {
+                        state = state.copy(isSaving = false, error = "The product could not be saved. Try again.")
+                    }
+                }
+            }
+        )
     )
 }
 
