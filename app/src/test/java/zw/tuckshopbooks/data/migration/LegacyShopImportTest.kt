@@ -145,6 +145,20 @@ class LegacyShopImportTest {
     }
 
     @Test
+    fun aPreviouslyImportedShopStillOpensWhenTheLegacyDatabaseIsClosed() = runBlocking {
+        seedLegacyShop()
+        val firstImport = importer.importOnce { }
+        assertTrue("Was: $firstImport", firstImport is LegacyImportOutcome.Imported)
+        legacyDb.close()
+
+        val secondImport = importer.importOnce { error("An existing shop must never be overwritten") }
+
+        assertEquals(LegacyImportOutcome.AlreadyImported, secondImport)
+        assertEquals(1, db.ledgerDao().products(shopId).size)
+        assertEquals(1, db.ledgerDao().sales(shopId).size)
+    }
+
+    @Test
     fun aFreshInstallHasNothingToImport() = runBlocking {
         val outcome = importer.importOnce { }
 

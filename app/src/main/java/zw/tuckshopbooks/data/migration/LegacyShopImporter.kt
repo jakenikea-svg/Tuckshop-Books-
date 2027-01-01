@@ -86,11 +86,13 @@ class LegacyShopImporter(
 ) {
 
     suspend fun importOnce(writeSafetyCopy: suspend (String) -> Unit): LegacyImportOutcome {
+        // Existing 2.0 data wins before we even open the old database. The legacy file may be
+        // unavailable or damaged after a successful import; that must not block the new books.
+        if (hasAnyShop()) return LegacyImportOutcome.AlreadyImported
+
         val json = runCatching { reader.readAsJson() }.getOrElse {
             return LegacyImportOutcome.Failed("The 1.1.0 books could not be read.")
         } ?: return LegacyImportOutcome.NothingToImport
-
-        if (hasAnyShop()) return LegacyImportOutcome.AlreadyImported
 
         val preview = runCatching { backup.inspect(json) }.getOrElse {
             return LegacyImportOutcome.Failed("The 1.1.0 books are not in a shape 2.0 can read.")

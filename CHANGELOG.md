@@ -44,6 +44,11 @@ tracks the current branch and is updated as features land.
 - Corrected the 1.1.0 entry: 21 new tests, 34 in total across five suites (the
   earlier wording said 19).
 
+### Fixed
+
+- Check for existing 2.0 books before reading the legacy database, returning
+  `AlreadyImported` even when the old database is closed or unavailable.
+
 ## [1.1.0] — 2026-12-26
 
 Security, data-safety and developer-experience hardening of the shipping Android
