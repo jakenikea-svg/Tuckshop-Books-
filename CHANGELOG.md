@@ -11,6 +11,8 @@ tracks the current branch and is updated as features land.
 
 ### Added
 
+- File-backed legacy-upgrade coverage for one-time import, durability after
+  reopening, and preservation of the old database.
 - `docs/` documentation set: [`README.md`](docs/README.md) (index),
   [`architecture.md`](docs/architecture.md) (layers, write path, threading, storage,
   decisions and their cost), [`money-rules.md`](docs/money-rules.md) (every formula,
