@@ -6,6 +6,10 @@
 
 **Offline-first bookkeeping for Zimbabwean tuckshops — USD and ZiG, never mixed.**
 
+> **2.0 rewrite in progress.** The published release remains 1.1.0; this branch
+> is not at feature parity. See [ROADMAP.md](ROADMAP.md) and [docs/plans/](docs/plans/)
+> for status and verification.
+
 [![Android unit tests](https://github.com/jakenikea-svg/Tuckshop-Books-/actions/workflows/android-tests.yml/badge.svg)](https://github.com/jakenikea-svg/Tuckshop-Books-/actions/workflows/android-tests.yml)
 [![Latest release](https://img.shields.io/github/v/release/jakenikea-svg/Tuckshop-Books-?label=release)](https://github.com/jakenikea-svg/Tuckshop-Books-/releases)
 ![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-3ddc84?logo=android&logoColor=white)
@@ -237,7 +241,8 @@ before the fix or feature they cover — see
 
 Shipped and next up are tracked in [`ROADMAP.md`](ROADMAP.md) — headline gaps today:
 cloud sync (the queue is recorded but nothing drains it), paging for very large
-ledgers, database encryption, and an APK attached to releases.
+ledgers, database encryption, and a signed release build. The current release
+already includes a CI-built debug APK.
 
 ## Contributing
 

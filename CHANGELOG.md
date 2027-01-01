@@ -6,8 +6,8 @@ All notable changes to Tuckshop Books are recorded here. Format loosely follows
 
 ## [Unreleased]
 
-Documentation and repository presentation only — no application code, no schema
-change, no behaviour change.
+The 2.0 rewrite is in progress. The published release remains 1.1.0; this section
+tracks the current branch and is updated as features land.
 
 ### Added
 
