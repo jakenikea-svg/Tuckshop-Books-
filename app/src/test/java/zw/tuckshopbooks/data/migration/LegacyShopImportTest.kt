@@ -14,8 +14,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import zw.tuckshopbooks.data.backup.BackupRepository
 import zw.tuckshopbooks.data.db.LedgerDatabase
-import zw.tuckshopbooks.data.db.entity.ShopEntity as CurrentShop
-import zw.tuckshopbooks.data.db.entity.UserEntity as CurrentUser
 import zw.tuckshopbooks.data.local.TuckshopDatabase
 import zw.tuckshopbooks.data.local.CustomerEntity as LegacyCustomer
 import zw.tuckshopbooks.data.local.ProductEntity as LegacyProduct
@@ -147,23 +145,17 @@ class LegacyShopImportTest {
     }
 
     @Test
-    fun anExistingTwoPointZeroShopDoesNotDependOnTheLegacyDatabase() = runBlocking {
-        val dao = db.ledgerDao()
-        dao.insertUser(CurrentUser(id = "new-user", fullName = "New Owner", phone = "0771 000 000"))
-        dao.insertShop(
-            CurrentShop(
-                id = shopId,
-                ownerId = "new-user",
-                name = "Existing 2.0 shop",
-                phone = "0771 000 000"
-            )
-        )
+    fun aPreviouslyImportedShopStillOpensWhenTheLegacyDatabaseIsClosed() = runBlocking {
+        seedLegacyShop()
+        val firstImport = importer.importOnce { }
+        assertTrue("Was: $firstImport", firstImport is LegacyImportOutcome.Imported)
         legacyDb.close()
 
-        val outcome = importer.importOnce { error("An existing shop must never be overwritten") }
+        val secondImport = importer.importOnce { error("An existing shop must never be overwritten") }
 
-        assertEquals(LegacyImportOutcome.AlreadyImported, outcome)
-        assertEquals("Existing 2.0 shop", dao.shopById(shopId)?.name)
+        assertEquals(LegacyImportOutcome.AlreadyImported, secondImport)
+        assertEquals(1, db.ledgerDao().products(shopId).size)
+        assertEquals(1, db.ledgerDao().sales(shopId).size)
     }
 
     @Test
