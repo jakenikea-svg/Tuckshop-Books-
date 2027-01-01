@@ -128,7 +128,7 @@ emits compiler/test errors as annotations for that reason.
 
 ## Deliberately out of scope (recorded, not secrets)
 
-- Package rename away from `com.example` (needs a green build to verify 40+ file moves).
+- Package rename away from `com.example` — done in 2.0: `zw.tuckshopbooks`, verified by CI on 38 files.
 - `sync_queue` payload column (schema change — lands after the Task 8 baseline exists).
 - Pagination/date-bounded ledger queries (larger refactor, needs profiling).
 - Anything in `archive/flutter_phase1/` (archived in this release).
